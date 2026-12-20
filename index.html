@@ -1,0 +1,1337 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mon collègue anglais</title>
+<meta name="theme-color" content="#0B5868">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Collègue EN">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap">
+<style>
+/* Layout: one reading column (max 640px) over a fixed bottom tab bar; the car session is a
+   full-screen night dashboard with two giant controls. English is always set in the display
+   face and the petrol colour, French in the legible body face and only on request, amber means "your turn". */
+:root{
+  --bg:#EEF2F1; --surface:#FFFFFF; --sunk:#E1E8E6; --ink:#12262B; --muted:#52666B; --line:#C9D5D3;
+  --en:#0B5868; --en-soft:#D5EAEE; --on-en:#FFFFFF;
+  --turn:#F0A72E; --turn-ink:#3A2400; --turn-soft:#FBEAC8;
+  --ok:#1F7A55; --ok-soft:#D8F0E3; --shadow:rgba(18,38,43,.14);
+  --f-en:"Bricolage Grotesque","Trebuchet MS","Segoe UI",sans-serif;
+  --f-ui:"Atkinson Hyperlegible",Verdana,"Segoe UI",sans-serif;
+  color-scheme:light;
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0C181C; --surface:#14252A; --sunk:#0F1F23; --ink:#E8F0EE; --muted:#9BB0B3; --line:#2B4148;
+    --en:#7AD3E2; --en-soft:#123A43; --on-en:#06262D;
+    --turn:#F3B14B; --turn-ink:#2B1B00; --turn-soft:#3A2C12;
+    --ok:#74D3A4; --ok-soft:#153427; --shadow:rgba(0,0,0,.4); color-scheme:dark;
+  }
+}
+/* The car dashboard is night-coloured in both themes. */
+.night{
+  --bg:#0C181C; --surface:#14252A; --sunk:#0F1F23; --ink:#E8F0EE; --muted:#9BB0B3; --line:#2B4148;
+  --en:#7AD3E2; --en-soft:#123A43; --on-en:#06262D;
+  --turn:#F3B14B; --turn-ink:#2B1B00; --turn-soft:#3A2C12;
+  --ok:#74D3A4; --ok-soft:#153427; --shadow:rgba(0,0,0,.4); color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:17px;line-height:1.5;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+img{max-width:100%}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--turn);outline-offset:2px}
+p,h1,h2,h3,ul,ol{margin:0}
+ul{padding:0;list-style:none}
+ol{padding-left:22px;display:grid;gap:6px}
+
+.shell{max-width:640px;margin:0 auto;padding-inline:20px;padding-block:28px 116px}
+#main{display:flex;flex-direction:column;gap:26px}
+.en{font-family:var(--f-en);color:var(--en);letter-spacing:-.01em}
+.eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+h1{font-size:28px;line-height:1.15;text-wrap:balance}
+h2{font-size:21px;line-height:1.2;text-wrap:balance}
+h3{font-size:17px}
+.lead{font-size:18px;max-width:34em}
+.note{color:var(--muted);font-size:15px;max-width:36em}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:12px 22px;border-radius:14px;border:2px solid var(--en);background:var(--en);color:var(--on-en);font-weight:700;font-size:17px;text-align:center}
+.btn.ghost{background:transparent;color:var(--en);border-color:var(--line)}
+.btn.turn{background:var(--turn);border-color:var(--turn);color:var(--turn-ink)}
+.btn.sm{min-height:46px;padding:8px 16px;font-size:16px}
+.btn.big{min-height:76px;font-size:22px;width:100%;border-radius:20px}
+.btn svg,.play svg,.trbtn svg{width:18px;height:18px;flex:none}
+.btn[disabled]{opacity:.6;cursor:default}
+.link{background:none;border:0;padding:8px 0;color:var(--en);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+/* Translation on request */
+.frbox{display:flex;flex-direction:column;gap:8px;align-items:flex-start;min-width:0}
+.trbtn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:14px;font-weight:700}
+.trbtn[aria-expanded="true"]{color:var(--ink);background:var(--sunk);border-color:transparent}
+.trbtn svg{width:16px;height:16px}
+
+/* Listening feedback */
+.verdict{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;font-weight:700}
+.verdict.ok{background:var(--ok-soft);color:var(--ok)}
+.verdict.no{background:var(--turn-soft);color:var(--ink)}
+.verdict.wait{background:var(--sunk);color:var(--ink)}
+.heard{font-weight:400;color:var(--muted);font-style:italic}
+.mic{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--turn);flex:none}
+.listening .mic{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.55}}
+
+/* Segmented control (speed, duration, pause) */
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:13px;background:var(--sunk)}
+.seg button{min-height:44px;min-width:62px;padding:6px 14px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--en);box-shadow:0 1px 3px var(--shadow)}
+.field{display:flex;flex-direction:column;gap:8px}
+.lbl{font-weight:700}
+.help{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.help ol{font-size:16px}
+
+/* Home */
+.hello{display:flex;flex-direction:column;gap:10px}
+.hello h1{font-family:var(--f-en);color:var(--en);font-size:clamp(42px,12vw,64px);font-weight:750;line-height:.98;letter-spacing:-.03em}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.mode{display:flex;flex-direction:column;gap:6px;text-align:left;padding:20px;border-radius:22px;border:1px solid var(--en);background:var(--en);color:var(--on-en);min-width:0}
+.mode.alt{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.mode-k{font-size:13px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;opacity:.85}
+.mode-t{font-size:22px;font-weight:700;line-height:1.15}
+.mode-d{font-size:16px;opacity:.92}
+.tally{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tally b{color:var(--ink)}
+.warn{padding:14px 16px;border-radius:14px;background:var(--turn-soft);color:var(--ink)}
+
+/* Phrase card */
+.card{display:flex;flex-direction:column;gap:14px;padding:24px 20px;border-radius:22px;background:var(--surface);border:1px solid var(--line);min-width:0}
+.phrase{font-size:clamp(27px,7.4vw,38px);line-height:1.12;font-weight:700;text-wrap:balance;overflow-wrap:anywhere}
+.phrase.prompt{font-size:clamp(23px,6.2vw,30px)}
+.pron{font-style:italic;color:var(--muted)}
+.mean{font-size:19px}
+.tip{padding:10px 14px;border-radius:12px;background:var(--sunk);font-size:16px}
+.hint{display:grid;gap:4px;padding:12px 14px;border-radius:12px;background:var(--turn-soft)}
+.hint .en{font-size:22px;font-weight:700;color:var(--ink)}
+.k{font-size:13px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.do{color:var(--muted)}
+.count{color:var(--muted);font-variant-numeric:tabular-nums}
+.bar-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+
+/* Word order */
+.built{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:60px;padding:10px 12px;border:2px dashed var(--line);border-radius:14px;font-family:var(--f-en);font-size:24px;font-weight:700;color:var(--en)}
+.built:empty::before{content:"Touche les mots dans l'ordre";font-family:var(--f-ui);font-size:16px;font-weight:400;color:var(--muted)}
+.words{display:flex;flex-wrap:wrap;gap:8px}
+.word{min-height:50px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-family:var(--f-en);font-size:21px;font-weight:650;color:var(--en)}
+.word.nope{animation:nudge .28s}
+@keyframes nudge{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* Conversation */
+.chat{display:flex;flex-direction:column;gap:14px}
+.msg{display:flex;flex-direction:column;gap:8px;max-width:92%;min-width:0}
+.msg.c{align-self:flex-start;align-items:flex-start}
+.msg.u{align-self:flex-end;align-items:flex-end}
+.bubble{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:14px 16px;border-radius:18px;background:var(--surface);border:1px solid var(--line);overflow-wrap:anywhere}
+.msg.c .bubble{border-bottom-left-radius:5px}
+.msg.u .bubble{background:var(--en-soft);border-color:transparent;border-bottom-right-radius:5px}
+.bubble .en{font-size:23px;font-weight:650;line-height:1.22}
+.bubble .fr{color:var(--muted)}
+.sugs{display:grid;gap:10px}
+.sugrow{display:flex;gap:8px;align-items:stretch;width:100%}
+.sug{flex:1;display:grid;gap:2px;text-align:left;padding:12px 16px;border-radius:14px;border:2px solid var(--line);background:var(--surface);min-width:0}
+.sug .en{font-size:21px;font-weight:650}
+.sugrow .trbtn{align-self:center;padding:4px 10px}
+.sugfr{padding:0 4px;color:var(--muted)}
+
+/* Mes acquis */
+.plist{display:flex;flex-direction:column}
+.plist li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.plist .frbox{cursor:pointer;gap:2px}
+.plist .en{display:block;font-size:19px;font-weight:650;line-height:1.2}
+.plist .fr{display:block;color:var(--muted);font-size:15px}
+.play{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--surface);color:var(--en)}
+.chip{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap;border:1px solid var(--line);color:var(--muted)}
+.chip.learning{background:var(--turn-soft);border-color:transparent;color:var(--ink)}
+.chip.solid{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.set{display:flex;flex-direction:column;gap:18px}
+.set input,.set select,.vsel{min-width:0;width:100%;min-height:54px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit}
+
+/* Bottom tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+.tab{flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:13px;font-weight:700}
+.tab svg{width:25px;height:25px}
+.tab[aria-current="page"]{color:var(--en);background:var(--en-soft)}
+
+/* Car dashboard */
+.live{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;gap:16px;background:var(--bg);color:var(--ink);padding:calc(18px + env(safe-area-inset-top,0px)) 20px calc(18px + env(safe-area-inset-bottom,0px))}
+.lv-top{display:flex;align-items:center;gap:14px}
+.road{position:relative;flex:1;height:16px;border-radius:8px;background:var(--sunk)}
+.road::before{content:"";position:absolute;left:10px;right:10px;top:7px;height:2px;background:repeating-linear-gradient(90deg,var(--muted) 0 12px,transparent 12px 24px);opacity:.55}
+.road-dot{position:absolute;top:50%;left:0;width:24px;height:24px;border-radius:50%;background:var(--turn);border:3px solid var(--bg);transform:translate(-50%,-50%);transition:left 1s linear}
+.lv-time{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lv-mid{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:14px;border:0;background:none;text-align:left;padding:0;color:inherit;width:100%;font:inherit}
+.lv-label{display:flex;align-items:center;gap:10px;font-size:17px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.live.turn .lv-label{color:var(--turn)}
+.lv-label .mic{display:none}
+.live.ear .lv-label .mic{display:inline-block;animation:pulse 1.1s ease-in-out infinite}
+.lv-en{font-size:clamp(32px,9.5vw,62px);line-height:1.06;font-weight:750;text-wrap:balance;overflow-wrap:anywhere;min-height:1.06em}
+.lv-fr{font-size:clamp(19px,5vw,26px);min-height:1.5em;color:var(--muted)}
+.lv-fr.off{visibility:hidden}
+.lv-heard{min-height:1.5em;font-size:19px;color:var(--muted);font-style:italic}
+.lv-heard.ok{color:var(--ok);font-style:normal;font-weight:700}
+.lv-sub{color:var(--muted);font-size:16px;visibility:hidden}
+.live.turn .lv-sub{visibility:visible}
+.lv-bot{display:flex;flex-direction:column;gap:12px}
+.lv-speed{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.lv-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lv-btn{min-height:104px;padding:10px;border-radius:24px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font-size:23px;font-weight:700;line-height:1.1}
+.lv-btn.lost{background:var(--turn);border-color:var(--turn);color:var(--turn-ink)}
+.lv-end{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px}
+.lv-end .phrase{color:var(--en);font-family:var(--f-en)}
+@media (orientation:landscape) and (max-height:520px){
+  .live{gap:8px;padding-block:calc(10px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-bottom,0px))}
+  .lv-mid{gap:6px}
+  .lv-en{font-size:clamp(24px,10vh,40px)}
+  .lv-fr{font-size:18px}
+  .lv-sub{display:none}
+  .lv-bot{flex-direction:row;align-items:stretch}
+  .lv-btns{flex:1}
+  .lv-btn{min-height:64px;font-size:19px}
+}
+
+.toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));z-index:30;transform:translateX(-50%);max-width:calc(100% - 32px);padding:12px 18px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:700;text-align:center}
+@media (prefers-reduced-motion: reduce){
+  .word.nope{animation:none}
+  .road-dot{transition:none}
+  .listening .mic,.live.ear .lv-label .mic{animation:none}
+}
+</style>
+</head>
+<body>
+
+<div class="shell"><main id="main"></main></div>
+
+<nav class="tabs" aria-label="Sections">
+  <button class="tab" type="button" data-act="go" data-v="home">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H10l-6 4z" fill="none"/></svg>
+    Accueil
+  </button>
+  <button class="tab" type="button" data-act="go" data-v="car">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 13l2-6h14l2 6v5h-3v-2H6v2H3z" fill="none"/><path d="M7 13h.5M16.5 13h.5" fill="none"/></svg>
+    Voiture
+  </button>
+  <button class="tab" type="button" data-act="go" data-v="house">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="none"/></svg>
+    Maison
+  </button>
+  <button class="tab" type="button" data-act="go" data-v="me">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12l5 5L20 6" fill="none"/></svg>
+    Mes acquis
+  </button>
+</nav>
+
+<div id="live" class="live night" hidden>
+  <div class="lv-top">
+    <div class="road"><div class="road-dot" id="lv-dot"></div></div>
+    <span class="lv-time" id="lv-time"></span>
+  </div>
+  <button class="lv-mid" id="lv-mid" type="button" data-act="lv-fr" aria-label="Afficher ou masquer la traduction">
+    <span class="lv-label"><span class="mic"></span><span id="lv-label"></span></span>
+    <span class="lv-en en" id="lv-en"></span>
+    <span class="lv-fr off" id="lv-fr"></span>
+    <span class="lv-heard" id="lv-heard"></span>
+    <span class="lv-sub" id="lv-sub">Réponds à voix haute, je t'écoute. Si tu ne dis rien, je donne la réponse.</span>
+  </button>
+  <div class="lv-bot" id="lv-bot">
+    <div class="lv-speed">
+      <span class="lbl">Vitesse</span>
+      <div class="seg" role="group" aria-label="Vitesse de l'anglais">
+        <button type="button" data-act="set" data-k="rate" data-val="0.5">×0.5</button>
+        <button type="button" data-act="set" data-k="rate" data-val="0.7">×0.7</button>
+        <button type="button" data-act="set" data-k="rate" data-val="1">×1</button>
+      </div>
+      <button class="link" type="button" id="lv-stop" data-act="car-stop" hidden>Terminer la séance</button>
+    </div>
+    <div class="lv-btns">
+      <button class="lv-btn lost" type="button" id="lv-lost" data-act="car-lost">Je suis perdu</button>
+      <button class="lv-btn" type="button" id="lv-pause" data-act="car-pause">Pause</button>
+    </div>
+  </div>
+  <div class="lv-end" id="lv-end" hidden></div>
+</div>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const str = v => (typeof v === 'string' ? v.trim() : '');
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>';
+const ICON_TR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h8M8 3v2M6 5c0 4 3 7 6 8M11 5c-1 3-3 6-6 8M13 20l4-9 4 9M14.5 17h5" fill="none"/></svg>';
+const ICON_MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none"/></svg>';
+
+/* ------------------------------------------------------------------ content */
+// en: the phrase. short: the simpler formula used by "Je suis perdu". pr: rough French-style pronunciation.
+// q: what the colleague says to trigger the phrase (cue = situation told in French, a = model answer if different).
+const SITS = [
+  { t: 'Je me présente', items: [
+    { en: "Hello, I'm {name}.", short: "I'm {name}.", fr: "Bonjour, je suis {name}.", pr: "hèlo, aïm {name}",
+      tip: "« I'm » est la forme courte de « I am ». À l'oral, on dit presque toujours « I'm ».",
+      q: { en: "What's your name?", simple: "Your name, please?", fr: "Comment vous appelez-vous ?", a: "I'm {name}.", afr: "Je suis {name}." } },
+    { en: "I work at {company}, in France.", short: "I work at {company}.", fr: "Je travaille chez {company}, en France.", pr: "aï weurk at {company}, in Frannss",
+      tip: "« at » pour l'entreprise, « in » pour le pays.",
+      q: { en: "Where do you work?", simple: "Your company?", fr: "Où travaillez-vous ?" } },
+    { en: "I work on sales development.", short: "I work in sales.", fr: "Je m'occupe du développement commercial.", pr: "aï weurk onn séïlz divèlopmeunt",
+      tip: "« sales » veut dire la vente. Le mot revient partout dans ton métier.",
+      q: { en: "What do you do?", simple: "What is your job?", fr: "Que faites-vous ?" } },
+    { en: "My expertise is e-invoicing.", short: "I know e-invoicing.", fr: "Mon expertise, c'est la facture électronique.", pr: "maï èxpeurtiz iz i-innvoïssing",
+      tip: "Le « e » de « e-invoicing » se dit « i », comme dans « e-mail ».",
+      q: { en: "What is your expertise?", simple: "Your expertise?", fr: "Quelle est votre expertise ?" } },
+    { en: "I help the sales teams.", short: "I help sales.", fr: "J'aide les équipes commerciales.", pr: "aï hèlp ze séïlz timz",
+      q: { en: "Who do you help?", simple: "You help who?", fr: "Qui aidez-vous ?" } },
+    { en: "Nice to meet you.", fr: "Enchanté.", pr: "naïss tou mit you",
+      tip: "À dire la première fois que tu rencontres quelqu'un.",
+      q: { en: "Nice to meet you, {name}.", simple: "Nice to meet you.", fr: "Enchanté, {name}.", a: "Nice to meet you too.", afr: "Enchanté, moi aussi." } }
+  ]},
+  { t: 'Je travaille mon anglais', items: [
+    { en: "I'm working on my English.", short: "I'm learning English.", fr: "Je travaille mon anglais.", pr: "aïm weurking onn maï innglich",
+      tip: "Dis-la en premier. Les gens ralentissent et deviennent plus patients.",
+      q: { en: "Do you speak English?", simple: "English, yes or no?", fr: "Parlez-vous anglais ?" } },
+    { en: "Please speak slowly.", short: "Slowly, please.", fr: "Parlez lentement, s'il vous plaît.", pr: "pliz spik slôli",
+      q: { cue: "Ton collègue parle trop vite. Demande-lui de ralentir.", en: "We can start the meeting now if everyone is ready.", fast: true, simple: "We can start now.", fr: "On peut commencer la réunion si tout le monde est prêt." } },
+    { en: "Can you repeat, please?", short: "Repeat, please?", fr: "Pouvez-vous répéter, s'il vous plaît ?", pr: "kann you ripit, pliz",
+      q: { cue: "Tu n'as pas bien entendu. Demande-lui de répéter.", en: "The next meeting is on Tuesday at ten.", simple: "The meeting is on Tuesday.", fr: "La prochaine réunion est mardi à dix heures." } },
+    { en: "I don't understand.", short: "Sorry?", fr: "Je ne comprends pas.", pr: "aï dônt eundeurstannd",
+      tip: "« Sorry? » dit avec un ton de question suffit souvent.",
+      q: { cue: "Tu n'as pas compris. Dis-le simplement.", en: "Is that clear for you?", simple: "Is it clear?", fr: "Est-ce que c'est clair pour vous ?" } },
+    { en: "One moment, please.", short: "One moment.", fr: "Un instant, s'il vous plaît.", pr: "ouann môment, pliz",
+      tip: "Pratique pour prendre le temps de lire la traduction.",
+      q: { cue: "Tu as besoin de temps pour lire la traduction.", en: "What do you think?", simple: "Your opinion?", fr: "Qu'en pensez-vous ?" } },
+    { en: "Thank you for your patience.", short: "Thank you.", fr: "Merci pour votre patience.", pr: "sènk you for yor péïcheunss",
+      q: { en: "No problem, take your time.", simple: "No problem.", fr: "Pas de problème, prenez votre temps." } }
+  ]},
+  { t: "J'utilise la traduction", items: [
+    { en: "I use live translation.", short: "I use translation.", fr: "J'utilise la traduction en direct.", pr: "aï youz laïv trannsléïcheun",
+      tip: "« live » se dit « laïv » et veut dire en direct.",
+      q: { en: "How do you follow the meeting?", simple: "You understand us. How?", fr: "Comment suivez-vous la réunion ?" } },
+    { en: "I read the subtitles.", short: "I read subtitles.", fr: "Je lis les sous-titres.", pr: "aï rid ze seubtaïteulz",
+      q: { en: "Do you read the subtitles?", simple: "You read subtitles?", fr: "Lisez-vous les sous-titres ?", a: "Yes, I read the subtitles.", afr: "Oui, je lis les sous-titres." } },
+    { en: "I will answer in French.", short: "I answer in French.", fr: "Je vais répondre en français.", pr: "aï ouil annseur in frènch",
+      tip: "« I will » annonce ce que tu vas faire.",
+      q: { en: "Can you answer in English?", simple: "English or French?", fr: "Pouvez-vous répondre en anglais ?" } },
+    { en: "Can you write it in the chat?", short: "In the chat, please?", fr: "Pouvez-vous l'écrire dans le chat ?", pr: "kann you raït it in ze tchat",
+      q: { cue: "Tu n'as pas saisi une date. Demande-lui de l'écrire.", en: "The deadline is the fifteenth of March.", simple: "The date is March fifteen.", fr: "L'échéance est le quinze mars." } },
+    { en: "Is that okay for you?", short: "Is that okay?", fr: "Est-ce que cela vous convient ?", pr: "iz zat okéï for you",
+      q: { en: "Do you want to answer in French?", simple: "You answer in French?", fr: "Voulez-vous répondre en français ?", a: "Yes. Is that okay for you?", afr: "Oui. Est-ce que cela vous convient ?" } },
+    { en: "It helps me a lot.", short: "It helps me.", fr: "Cela m'aide beaucoup.", pr: "it hèlps mi e lot",
+      q: { en: "Is the translation good?", simple: "Translation, good?", fr: "La traduction est-elle bonne ?", a: "Yes, it helps me a lot.", afr: "Oui, cela m'aide beaucoup." } }
+  ]},
+  { t: 'Petite conversation', items: [
+    { en: "How are you?", fr: "Comment allez-vous ?", pr: "haou ar you",
+      q: { cue: "Tu retrouves un collègue. Demande-lui comment il va." } },
+    { en: "I'm fine, thank you.", short: "Fine, thanks.", fr: "Je vais bien, merci.", pr: "aïm faïn, sènk you",
+      q: { en: "How are you?", simple: "You are okay?", fr: "Comment allez-vous ?" } },
+    { en: "And you?", fr: "Et vous ?", pr: "ènd you",
+      tip: "Renvoyer la question, c'est déjà faire la conversation.",
+      q: { en: "How are you today?", simple: "How are you?", fr: "Comment allez-vous aujourd'hui ?", a: "I'm fine, thank you. And you?", afr: "Je vais bien, merci. Et vous ?" } },
+    { en: "I'm from France.", fr: "Je viens de France.", pr: "aïm from Frannss",
+      q: { en: "Where are you from?", simple: "Your country?", fr: "D'où venez-vous ?" } },
+    { en: "Have a nice day.", fr: "Bonne journée.", pr: "hav e naïss déï",
+      q: { en: "Goodbye, {name}.", simple: "Bye, {name}.", fr: "Au revoir, {name}." } },
+    { en: "See you next week.", short: "See you!", fr: "À la semaine prochaine.", pr: "si you nèxt wik",
+      q: { en: "Same time next week?", simple: "Next week?", fr: "Même heure la semaine prochaine ?", a: "Yes. See you next week.", afr: "Oui. À la semaine prochaine." } }
+  ]},
+  { t: 'En réunion', items: [
+    { en: "Good morning, everyone.", short: "Hello, everyone.", fr: "Bonjour à tous.", pr: "goud morning, èvriouann",
+      q: { cue: "La réunion commence. Salue tout le monde.", en: "Hello {name}, welcome.", simple: "Hello {name}.", fr: "Bonjour {name}, bienvenue." } },
+    { en: "Can you hear me?", fr: "Vous m'entendez ?", pr: "kann you hir mi",
+      q: { cue: "Tu veux vérifier que ton micro fonctionne." } },
+    { en: "I agree.", fr: "Je suis d'accord.", pr: "aï egri",
+      tip: "Deux mots suffisent pour donner ton accord.",
+      q: { en: "We start in January. Is that okay?", simple: "January. Okay?", fr: "On commence en janvier. Cela vous convient ?" } },
+    { en: "I have a question.", short: "A question, please.", fr: "J'ai une question.", pr: "aï hav e kouèstcheun",
+      q: { en: "Any questions?", simple: "Questions?", fr: "Des questions ?" } },
+    { en: "I will send an email.", short: "I'll email you.", fr: "Je vais envoyer un e-mail.", pr: "aï ouil sènd eun imèïl",
+      tip: "« I'll » est la forme courte de « I will ».",
+      q: { en: "Can you send the document?", simple: "The document, please?", fr: "Pouvez-vous envoyer le document ?" } },
+    { en: "Thank you, see you soon.", short: "Thanks, bye.", fr: "Merci, à bientôt.", pr: "sènk you, si you soun",
+      q: { en: "Thank you all. Goodbye.", simple: "Goodbye.", fr: "Merci à tous. Au revoir." } }
+  ]},
+  { t: 'Mon métier', items: [
+    { en: "We help companies with invoices.", short: "We help with invoices.", fr: "Nous aidons les entreprises avec leurs factures.", pr: "oui hèlp keumpeuniz ouiz innvoïssiz",
+      q: { en: "What does {company} do?", simple: "{company} does what?", fr: "Que fait {company} ?" } },
+    { en: "I work on the e-invoicing reform.", short: "I work on the reform.", fr: "Je travaille sur la réforme de la facture électronique.", pr: "aï weurk onn zi i-innvoïssing riform",
+      q: { en: "What is your project now?", simple: "Your project?", fr: "Quel est votre projet en ce moment ?" } },
+    { en: "I can explain in French.", short: "I explain in French.", fr: "Je peux expliquer en français.", pr: "aï kann ixpléïn in frènch",
+      q: { en: "Can you explain the reform?", simple: "Explain the reform, please?", fr: "Pouvez-vous expliquer la réforme ?" } },
+    { en: "Let's talk about your project.", short: "Your project?", fr: "Parlons de votre projet.", pr: "lèts tok ebaout yor prodjèkt",
+      q: { cue: "Tu veux passer au sujet du client." } },
+    { en: "I will come back to you.", short: "I'll come back to you.", fr: "Je reviens vers vous.", pr: "aï ouil keum bak tou you",
+      q: { en: "When can you answer?", simple: "Your answer, when?", fr: "Quand pouvez-vous répondre ?" } },
+    { en: "That's a good question.", short: "Good question.", fr: "C'est une bonne question.", pr: "zats e goud kouèstcheun",
+      tip: "Une phrase utile pour gagner quelques secondes de réflexion.",
+      q: { en: "Is it the same in Germany?", simple: "And in Germany?", fr: "Est-ce pareil en Allemagne ?" } }
+  ]}
+];
+
+// Short branching scenes: played in the car and in the home chat; your answer picks the branch.
+const SCENES = [
+  { t: 'Lundi matin', start: 'a1', n: {
+    a1: { en: "Good morning {name}! How are you?", simple: "How are you?", fr: "Bonjour {name} ! Comment vas-tu ?", o: [{ en: "I'm fine, thank you. And you?", fr: "Je vais bien, merci. Et toi ?", next: 'a2' }, { en: "I'm a little tired.", fr: "Je suis un peu fatigué.", next: 'a3' }] },
+    a2: { en: "I'm good, thanks. How was your weekend?", simple: "Your weekend, good?", fr: "Ça va, merci. C'était comment, ton week-end ?", o: [{ en: "It was nice. I was with my family.", fr: "C'était bien. J'étais en famille.", next: 'a4' }, { en: "Quiet. I stayed at home.", fr: "Calme. Je suis resté à la maison.", next: 'a4' }] },
+    a3: { en: "Oh, sorry to hear that. Busy weekend?", simple: "Busy weekend?", fr: "Ah, désolé. Week-end chargé ?", o: [{ en: "Yes, very busy.", fr: "Oui, très chargé.", next: 'a4' }, { en: "No, but I slept badly.", fr: "Non, mais j'ai mal dormi.", next: 'a4' }] },
+    a4: { en: "I see. Do you have many meetings today?", simple: "Many meetings today?", fr: "Je vois. Tu as beaucoup de réunions aujourd'hui ?", o: [{ en: "Yes, three meetings.", fr: "Oui, trois réunions.", next: 'a5' }, { en: "No, a quiet day.", fr: "Non, une journée calme.", next: 'a5' }] },
+    a5: { en: "Okay. Good luck, and see you at lunch!", simple: "See you at lunch!", fr: "D'accord. Bon courage, et à midi !", o: [{ en: "See you at lunch!", fr: "À midi !", next: null }, { en: "Thanks, have a nice day.", fr: "Merci, bonne journée.", next: null }] }
+  } },
+  { t: 'Avant la réunion', start: 'b1', n: {
+    b1: { en: "Hi {name}. Are you ready for the meeting?", simple: "Ready for the meeting?", fr: "Salut {name}. Prêt pour la réunion ?", o: [{ en: "Yes, I'm ready.", fr: "Oui, je suis prêt.", next: 'b2' }, { en: "Almost. One moment, please.", fr: "Presque. Un instant, s'il te plaît.", next: 'b2' }] },
+    b2: { en: "Great. Can you hear me well?", simple: "Can you hear me?", fr: "Super. Tu m'entends bien ?", o: [{ en: "Yes, I can hear you.", fr: "Oui, je t'entends.", next: 'b3' }, { en: "Can you repeat, please?", fr: "Tu peux répéter, s'il te plaît ?", next: 'b2r' }] },
+    b2r: { en: "Sure. Can you hear me now?", simple: "You hear me now?", fr: "Bien sûr. Tu m'entends, maintenant ?", o: [{ en: "Yes, now it's good.", fr: "Oui, maintenant c'est bon.", next: 'b3' }] },
+    b3: { en: "Perfect. The client speaks fast. Is that okay for you?", simple: "The client speaks fast. Okay?", fr: "Parfait. Le client parle vite. Ça ira pour toi ?", o: [{ en: "I'm working on my English. I use live translation.", fr: "Je travaille mon anglais. J'utilise la traduction en direct.", next: 'b4' }, { en: "Please ask him to speak slowly.", fr: "Demande-lui de parler lentement, s'il te plaît.", next: 'b4' }] },
+    b4: { en: "No problem, I will tell him. You can answer in French.", simple: "You can answer in French.", fr: "Pas de problème, je lui dirai. Tu peux répondre en français.", o: [{ en: "Thank you. It helps me a lot.", fr: "Merci. Ça m'aide beaucoup.", next: 'b5' }, { en: "Thanks. I will try in English first.", fr: "Merci. J'essaierai en anglais d'abord.", next: 'b5' }] },
+    b5: { en: "Good. Let's go!", simple: "Let's go!", fr: "Bien. C'est parti !", o: [{ en: "Let's go!", fr: "C'est parti !", next: null }] }
+  } },
+  { t: 'Pause café', start: 'c1', n: {
+    c1: { en: "Coffee, {name}?", simple: "Coffee?", fr: "Un café, {name} ?", o: [{ en: "Yes, please. Thank you.", fr: "Oui, volontiers. Merci.", next: 'c2' }, { en: "No, thanks. Tea for me.", fr: "Non, merci. Du thé pour moi.", next: 'c2' }] },
+    c2: { en: "Here you go. So, what are you working on?", simple: "What is your project?", fr: "Voilà. Alors, tu travailles sur quoi ?", o: [{ en: "I work on the e-invoicing reform.", fr: "Je travaille sur la réforme de la facture électronique.", next: 'c3' }, { en: "I help the sales teams.", fr: "J'aide les équipes commerciales.", next: 'c3b' }] },
+    c3: { en: "Interesting! Is it a big change for companies?", simple: "A big change?", fr: "Intéressant ! C'est un grand changement pour les entreprises ?", o: [{ en: "Yes, a very big change.", fr: "Oui, un très grand changement.", next: 'c4' }, { en: "That's a good question. I can explain in French.", fr: "C'est une bonne question. Je peux expliquer en français.", next: 'c4' }] },
+    c3b: { en: "Nice. Do you like it?", simple: "You like it?", fr: "Bien. Ça te plaît ?", o: [{ en: "Yes, I like it a lot.", fr: "Oui, beaucoup.", next: 'c4' }, { en: "Yes, but it's a lot of work.", fr: "Oui, mais c'est beaucoup de travail.", next: 'c4' }] },
+    c4: { en: "I see. And your English is better every week!", simple: "Your English is better!", fr: "Je vois. Et ton anglais s'améliore chaque semaine !", o: [{ en: "Thank you! I'm working on it.", fr: "Merci ! Je travaille dessus.", next: 'c5' }, { en: "Thanks. Slowly, but I try.", fr: "Merci. Doucement, mais j'essaie.", next: 'c5' }] },
+    c5: { en: "Okay, back to work. See you later!", simple: "See you later!", fr: "Allez, au travail. À plus tard !", o: [{ en: "See you later!", fr: "À plus tard !", next: null }] }
+  } },
+  { t: 'Une nouvelle collègue', start: 'd1', n: {
+    d1: { en: "Hello! I'm Anna, from the Dublin team. And you?", simple: "I'm Anna. And you?", fr: "Bonjour ! Je suis Anna, de l'équipe de Dublin. Et toi ?", o: [{ en: "Hello, I'm {name}. Nice to meet you.", fr: "Bonjour, je suis {name}. Enchanté.", next: 'd2' }] },
+    d2: { en: "Nice to meet you too! Where are you based?", simple: "Your city?", fr: "Enchantée aussi ! Tu es basé où ?", o: [{ en: "I work at {company}, in France.", fr: "Je travaille chez {company}, en France.", next: 'd3' }, { en: "I'm from France, near Paris.", fr: "Je viens de France, près de Paris.", next: 'd3' }] },
+    d3: { en: "Oh, France! What do you do there?", simple: "Your job?", fr: "Ah, la France ! Tu fais quoi là-bas ?", o: [{ en: "I work on sales development.", fr: "Je m'occupe du développement commercial.", next: 'd4' }, { en: "My expertise is e-invoicing.", fr: "Mon expertise, c'est la facture électronique.", next: 'd4' }] },
+    d4: { en: "Great. Sorry, I speak fast. Is it okay for you?", simple: "I speak fast. Okay?", fr: "Super. Désolée, je parle vite. Ça va pour toi ?", o: [{ en: "Please speak slowly. I'm working on my English.", fr: "Parle lentement, s'il te plaît. Je travaille mon anglais.", next: 'd5' }, { en: "It's okay, I read the subtitles.", fr: "Ça va, je lis les sous-titres.", next: 'd5' }] },
+    d5: { en: "Of course! Thank you for telling me. See you in the meeting!", simple: "See you in the meeting!", fr: "Bien sûr ! Merci de me le dire. À tout à l'heure en réunion !", o: [{ en: "Thank you, see you soon.", fr: "Merci, à bientôt.", next: null }] }
+  } }
+];
+
+// Wording the colleague and the narrator vary between, so two sessions never sound the same.
+const V = {
+  newp: ['Nouvelle phrase.', 'On en ajoute une.', 'Voici la suivante.', 'Une nouvelle. Écoute bien.'],
+  your: ['À toi.', 'Essaie.', 'À ton tour.', 'Vas-y.', 'Dis-la.'],
+  again: ['Écoute encore.', 'Pas grave. Écoute.', 'On la reprend.'],
+  good: ['Bien.', 'Parfait.', 'Très bien.', 'On continue.', 'Super.', '', ''],
+  how: ['Comment dis-tu :', 'En anglais, ça donne quoi :', 'Dis-moi en anglais :', 'Et celle-ci :'],
+  listen: ['Écoute.', 'Écoute celle-ci.', 'Tu la reconnais ?'],
+  coll: ['Ton collègue :', 'Il te demande :', 'Ton collègue te dit :', 'Écoute ton collègue :'],
+  ans: ['Tu peux répondre :', 'Par exemple :', 'Une réponse simple :', 'Tu peux dire :'],
+  means: ['Ça veut dire :', 'En français :', 'Autrement dit :'],
+  later: ['On y reviendra.', 'Pas de souci, elle reviendra.', 'On avance, elle reviendra plus tard.'],
+  react: ['Nice.', 'Great.', 'Okay.', 'Good.', 'I see.', 'Perfect.', 'Thanks.'],
+  hello: ['Hello {name}.', 'Good morning {name}.', 'Hi {name}, nice to see you.', 'Hello again, {name}.'],
+  bye: ['See you soon!', 'Have a nice day!', 'Bye {name}, see you next week!', 'Good job. See you soon!']
+};
+
+/* -------------------------------------------------------------------- state */
+const KEY = 'mon-collegue-anglais-v1';
+const DEF = { v: 1, name: 'Fabien', company: 'Quadient', rate: 0.7, pause: 1.5, reps: 6, voice: '', engine: 'built', ear: 'on', dur: 10, p: {}, custom: [], chat: [], last: null, saved: 0, scene: 0 };
+let S = clone(DEF);
+
+const pad = n => String(n).padStart(2, '0');
+const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => dstr(new Date());
+const addDays = (s, n) => { const a = s.split('-').map(Number); return dstr(new Date(a[0], a[1] - 1, a[2] + n)); };
+
+function fill(t) { return String(t || '').replace(/\{name\}/g, S.name || 'Fabien').replace(/\{company\}/g, S.company || 'Quadient'); }
+function catalog() {
+  const out = [];
+  SITS.forEach((s, si) => s.items.forEach((it, pi) => out.push(Object.assign({}, it, { id: 's' + si + 'p' + pi, si, sit: s.t }))));
+  (S.custom || []).forEach(c => out.push(Object.assign({}, c, { si: SITS.length, sit: 'Mes phrases' })));
+  return out;
+}
+function P(id) {
+  const r = catalog().find(x => x.id === id);
+  if (!r) return null;
+  const q = r.q ? { cue: fill(r.q.cue), en: fill(r.q.en), simple: fill(r.q.simple || r.q.en), fr: fill(r.q.fr), a: fill(r.q.a || r.en), afr: fill(r.q.a ? r.q.afr : r.fr), fast: !!r.q.fast } : null;
+  return { id, en: fill(r.en), short: fill(r.short || r.en), fr: fill(r.fr), pr: fill(r.pr), tip: r.tip || '', q, sit: r.sit, si: r.si };
+}
+const ids = () => catalog().map(x => x.id);
+const dueIds = () => { const t = today(); return ids().filter(id => S.p[id] && S.p[id].due <= t).sort((a, b) => (S.p[a].due < S.p[b].due ? -1 : S.p[a].due > S.p[b].due ? 1 : 0)); };
+const newIds = () => ids().filter(id => !S.p[id]);
+function stats() { let solid = 0, learning = 0, fresh = 0; ids().forEach(id => { const e = S.p[id]; if (!e) fresh++; else if (e.box >= 3) solid++; else learning++; }); return { solid, learning, fresh }; }
+const statusOf = id => { const e = S.p[id]; return !e ? 'fresh' : e.box >= 3 ? 'solid' : 'learning'; };
+const sceneNode = (sc, k) => { const n = sc.n[k]; return { en: fill(n.en), simple: fill(n.simple), fr: fill(n.fr), o: n.o.map(o => ({ en: fill(o.en), fr: fill(o.fr), next: o.next })) }; };
+
+// Spaced review: a phrase moves up one step at most once a day, and comes back after 1, 2, 4, 8, 16 days.
+const IV = [1, 1, 2, 4, 8, 16];
+function mark(id, ok) {
+  const t = today();
+  const e = S.p[id] || (S.p[id] = { box: 0, days: 0, last: '', up: '', due: t });
+  if (e.last !== t) e.days = (e.days || 0) + 1;
+  if (ok) { if (e.up !== t) { e.box = Math.min((e.box || 0) + 1, 5); e.up = t; } e.due = addDays(t, IV[e.box]); }
+  else { e.box = Math.max(e.box || 0, 1); e.due = addDays(t, 1); }
+  e.last = t;
+}
+
+/* -------------------------------------------------------------- persistence */
+function loadLocal() { try { const r = localStorage.getItem(KEY); if (r) { const o = JSON.parse(r); if (o && o.v === 1) S = Object.assign(clone(DEF), o); } } catch (e) {} }
+function save() { S.saved = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* -------------------------------------------------------------------- voice */
+// Two engines: the built-in colleague (pre-recorded clips of every fixed English line, at a normal
+// and a slow pace) and the device's own voices (French, and any English line not recorded).
+const AUD = { ok: false, clips: null, el: null, cur: null, seq: 0, unlocked: false };
+async function initAudio() {
+  try {
+    const r = await fetch('voice/index.json');
+    if (!r.ok) return;
+    const j = await r.json();
+    if (!j || !j.clips || !j.files) return;
+    AUD.clips = j.clips;
+    AUD.el = {};
+    ['n', 's'].forEach(k => { const a = new Audio(j.files[k]); a.preload = 'auto'; AUD.el[k] = a; });
+    AUD.ok = true;
+    if (!R.running) refreshVoiceUI();
+  } catch (e) {}
+}
+const builtIn = () => AUD.ok && S.engine !== 'device';
+function unlockAudio() {
+  if (AUD.unlocked) return;
+  AUD.unlocked = true;
+  if (AUD.ok) Object.keys(AUD.el).forEach(k => { const el = AUD.el[k]; try { const p = el.play(); el.pause(); if (p && p.catch) p.catch(() => {}); } catch (e) {} });
+  if (TTS.ok) try { const u = new window.SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) {}
+}
+function playClip(text, rate, done) {
+  const c = AUD.clips[text], key = rate >= 0.85 ? 'n' : 's', pr = rate < 0.6 ? 0.78 : 1, seg = c[key], el = AUD.el[key], other = AUD.el[key === 'n' ? 's' : 'n'];
+  try { other.pause(); } catch (e) {}
+  const id = ++AUD.seq;
+  let fin = false, wd = 0;
+  const end = () => { if (fin) return; fin = true; clearTimeout(wd); try { el.pause(); } catch (e) {} if (AUD.cur && AUD.cur.id === id) AUD.cur = null; if (done) done(); };
+  AUD.cur = { id, kill: () => { fin = true; clearTimeout(wd); try { el.pause(); } catch (e) {} } };
+  const start = () => {
+    if (fin) return;
+    try {
+      el.playbackRate = pr; el.currentTime = seg[0];
+      const p = el.play();
+      if (p && p.catch) p.catch(() => { if (fin) return; fin = true; clearTimeout(wd); if (AUD.cur && AUD.cur.id === id) AUD.cur = null; speakTTS(text, 'en', rate, done); });
+    } catch (e) { fin = true; speakTTS(text, 'en', rate, done); return; }
+    wd = setTimeout(end, seg[1] * 1000 / pr + 120);
+  };
+  if (el.readyState >= 1) start();
+  else {
+    const onmeta = () => { el.removeEventListener('loadedmetadata', onmeta); clearTimeout(t); start(); };
+    const t = setTimeout(() => { el.removeEventListener('loadedmetadata', onmeta); if (!fin) { fin = true; if (AUD.cur && AUD.cur.id === id) AUD.cur = null; speakTTS(text, 'en', rate, done); } }, 8000);
+    el.addEventListener('loadedmetadata', onmeta);
+    try { el.load(); } catch (e) {}
+  }
+}
+
+const TTS = { ok: 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function', en: null, fr: null, enList: [], cur: null, lastCancel: 0 };
+const NOVELTY = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|fred|kathy|rocko|grandma|grandpa|eddy|flo\b|reed|sandy|shelley|deranged|hysterical|pipe|compact|eloquence/;
+function loadVoices() {
+  if (!TTS.ok) return;
+  let vs = [];
+  try { vs = window.speechSynthesis.getVoices() || []; } catch (e) {}
+  const lang = v => String(v.lang || '').toLowerCase().replace('_', '-');
+  const score = (v, pref) => { const n = String(v.name || '').toLowerCase(); let s = 0; if (/natural|neural|premium|enhanced|siri|online/.test(n)) s += 6; if (/google|samantha|daniel|karen|moira|aria|jenny|libby|sonia|guy|ryan|thomas|amelie|amélie|denise|henri|audrey|aurelie|aurélie/.test(n)) s += 3; if (pref.indexOf(lang(v)) >= 0) s += 2; if (NOVELTY.test(n)) s -= 8; return s; };
+  const en = vs.filter(v => lang(v).indexOf('en') === 0).sort((a, b) => score(b, ['en-us', 'en-gb']) - score(a, ['en-us', 'en-gb']));
+  const fr = vs.filter(v => lang(v).indexOf('fr') === 0).sort((a, b) => score(b, ['fr-fr']) - score(a, ['fr-fr']));
+  TTS.enList = en;
+  TTS.en = en.find(v => v.voiceURI === S.voice) || en[0] || null;
+  TTS.fr = fr[0] || null;
+}
+const estimate = (text, rate) => (String(text).trim().split(/\s+/).length * 450 + 600) / (rate || 1);
+function speakTTS(text, lang, rate, done, pitch) {
+  const est = estimate(text, rate);
+  if (!TTS.ok) { if (done) R.timer = setTimeout(done, est); return; }
+  const go = () => {
+    let fin = false, wd = 0;
+    const end = () => { if (fin) return; fin = true; clearTimeout(wd); if (TTS.cur && TTS.cur.u === u) TTS.cur = null; if (done) done(); };
+    const u = new window.SpeechSynthesisUtterance(text);
+    const v = lang === 'en' ? TTS.en : TTS.fr;
+    u.lang = v ? v.lang : (lang === 'en' ? 'en-US' : 'fr-FR');
+    if (v) u.voice = v;
+    u.rate = rate || 1;
+    if (pitch) u.pitch = pitch;
+    u.onend = end; u.onerror = end;
+    wd = setTimeout(end, est * 2 + 3000);   // some browsers never fire onend
+    TTS.cur = { u, kill: () => { fin = true; clearTimeout(wd); } };
+    try { window.speechSynthesis.speak(u); } catch (e) { end(); }
+  };
+  if (Date.now() - TTS.lastCancel < 160) setTimeout(go, 170); else go();
+}
+function speak(text, lang, rate, done, pitch) {
+  if (lang === 'en' && builtIn() && AUD.clips[text]) return playClip(text, rate, done);
+  speakTTS(text, lang, rate, done, pitch);
+}
+function stopSpeech() {
+  if (AUD.cur) { AUD.cur.kill(); AUD.cur = null; }
+  if (!TTS.ok) return;
+  if (TTS.cur) { TTS.cur.kill(); TTS.cur = null; }
+  try { if (window.speechSynthesis.speaking || window.speechSynthesis.pending) { window.speechSynthesis.cancel(); TTS.lastCancel = Date.now(); } } catch (e) {}
+}
+const slowRate = () => Math.max(0.5, Math.round((S.rate - 0.2) * 10) / 10);
+function sayNow(text, slow) { stopEar(); stopSpeech(); speak(text, 'en', slow ? slowRate() : S.rate); }
+
+/* ---------------------------------------------------------------- listening */
+// The browser's own speech recognition: the colleague hears you, and decides between
+// "understood" (move on) and "not yet" (one model, one more try, then move on anyway).
+const SRC = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const EAR = { ok: !!SRC, denied: false, granted: false, cur: null };
+const earUsable = () => EAR.ok && !EAR.denied && S.ear !== 'off';
+async function earPermission() {
+  if (!EAR.ok) return false;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { EAR.granted = true; return true; }
+  try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); EAR.granted = true; EAR.denied = false; return true; }
+  catch (e) { if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError' || e.name === 'PermissionDeniedError')) EAR.denied = true; return false; }
+}
+function stopEar() { if (EAR.cur) { EAR.cur.stop(); EAR.cur = null; } }
+function listen(o) {
+  o = o || {};
+  return new Promise(resolve => {
+    let rec;
+    try { rec = new SRC(); } catch (e) { return resolve({ heard: [], spoke: false, err: 'unsupported' }); }
+    rec.lang = 'en-US'; rec.interimResults = true; rec.maxAlternatives = 3; rec.continuous = false;
+    let finals = [], interim = '', spoke = false, done = false, tQuiet = 0, tTotal = 0;
+    const finish = err => { if (done) return; done = true; clearTimeout(tQuiet); clearTimeout(tTotal); if (EAR.cur === h) EAR.cur = null; const heard = finals.length ? finals : (interim ? [interim] : []); resolve({ heard, spoke: spoke || heard.length > 0, err }); };
+    const h = { stop: () => { try { rec.abort(); } catch (e) {} finish('stopped'); } };
+    stopEar();
+    EAR.cur = h;
+    rec.onresult = ev => {
+      spoke = true; clearTimeout(tQuiet);
+      const fin = []; let inter = '';
+      for (let i = 0; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) { for (let k = 0; k < r.length; k++) if (r[k] && r[k].transcript) fin.push(r[k].transcript); } else if (r[0]) inter += r[0].transcript + ' '; }
+      if (fin.length) { finals = fin; EAR.granted = true; try { rec.stop(); } catch (e) {} finish(); }
+      else { interim = inter.trim(); if (o.onInterim) o.onInterim(interim); }
+    };
+    rec.onspeechstart = () => { spoke = true; clearTimeout(tQuiet); };
+    rec.onaudiostart = () => { EAR.granted = true; };
+    rec.onerror = ev => { const c = ev && ev.error; if (c === 'not-allowed' || c === 'service-not-allowed') EAR.denied = true; if (c === 'no-speech' || c === 'aborted') return finish(); finish(c || 'error'); };
+    rec.onend = () => finish();
+    try { rec.start(); } catch (e) { return finish('start-failed'); }
+    tQuiet = setTimeout(() => { try { rec.stop(); } catch (e) {} setTimeout(() => finish(), 700); }, o.quiet || 6000);
+    tTotal = setTimeout(() => { try { rec.abort(); } catch (e) {} finish(); }, o.total || 20000);
+  });
+}
+// Did he say the expected phrase? Lenient on purpose: content words, fuzzy spelling, contractions.
+const CONTR = { "i'm": 'i am', "you're": 'you are', "it's": 'it is', "that's": 'that is', "what's": 'what is', "don't": 'do not', "can't": 'can not', "cannot": 'can not', "i'll": 'i will', "we'll": 'we will', "let's": 'let us', "isn't": 'is not', "i've": 'i have', "there's": 'there is', "he's": 'he is', "she's": 'she is', "we're": 'we are', "they're": 'they are', "didn't": 'did not', "doesn't": 'does not', "won't": 'will not', "here's": 'here is' };
+const NUMS = { '0': 'zero', '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine', '10': 'ten', '15': 'fifteen' };
+function words(s) {
+  s = String(s || '').toLowerCase().replace(/[’`´]/g, "'");
+  s = s.replace(/[a-z]+'[a-z]+/g, m => CONTR[m] || m.replace(/'s$/, ' is').replace(/'/g, ''));
+  s = s.replace(/\be-?mails?\b/g, 'email').replace(/\be-?invoicing\b/g, 'einvoicing').replace(/\bok\b/g, 'okay');
+  return s.replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean).map(w => NUMS[w] || w);
+}
+const STOP = new Set('the a an to at in on of and is am are i you it that this my your for me please yes no okay too very so do does can will be with'.split(' '));
+function lev(a, b) {
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let prev = new Array(n + 1), cur = new Array(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) { cur[0] = i; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); const t = prev; prev = cur; cur = t; }
+  return prev[n];
+}
+const stem = w => (w.length > 5 && /ing$/.test(w) ? w.slice(0, -3) : w.length > 4 && /ed$/.test(w) ? w.slice(0, -2) : w.length > 3 && /s$/.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : w);
+function tokEq(a, b) { if (a === b) return true; a = stem(a); b = stem(b); if (a === b) return true; if (a.length < 4 || b.length < 4) return false; return lev(a, b) <= (Math.max(a.length, b.length) >= 7 ? 2 : 1); }
+function score(heard, expected) {
+  const e = words(expected), h = words(heard);
+  if (!e.length || !h.length) return 0;
+  let content = e.filter(w => !STOP.has(w)); if (!content.length) content = e;
+  const used = new Array(h.length).fill(false);
+  let hit = 0;
+  content.forEach(w => { const k = h.findIndex((x, i) => !used[i] && tokEq(x, w)); if (k >= 0) { used[k] = true; hit++; } });
+  const cov = hit / content.length;
+  const a = e.join(' '), b = h.join(' ');
+  const sim = 1 - lev(a, b) / Math.max(a.length, b.length);
+  // whole-string similarity only rescues near-identical strings (merged or split words), never near-misses
+  return Math.max(cov, sim >= 0.85 ? sim : 0);
+}
+function judge(heardList, expectedList) {
+  let best = { score: 0, exp: expectedList[0], idx: 0, heard: heardList[0] || '' };
+  heardList.forEach(hd => expectedList.forEach((ex, i) => { const s = score(hd, ex); if (s > best.score) best = { score: s, exp: ex, idx: i, heard: hd }; }));
+  best.ok = best.score >= 0.6;
+  return best;
+}
+
+/* ------------------------------------------------------------- car sessions */
+const R = { running: false, paused: false, gen: 0, item: null, j: 0, lost: 0, lostIds: {}, hits: {}, miss: {}, active: [], pool: [], lastId: null, elapsed: 0, target: 0, stepStart: 0, timer: 0, outro: false, scene: false, frTap: false, heard: 0 };
+let wake = null;
+async function lockScreen() { try { if (navigator.wakeLock && navigator.wakeLock.request) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
+function unlockScreen() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && R.running) lockScreen(); });
+
+const say = (lang, text, o) => Object.assign({ t: 'say', lang, text }, o || {});
+const wait = (ms, o) => Object.assign({ t: 'wait', ms: Math.round(ms) }, o || {});
+// An "ear" step: listen for one of `expect`; `after(judgement, result)` returns the next steps;
+// `fallback()` returns the steps used when the microphone is unavailable.
+const ear = (expect, after, fallback, vis) => Object.assign({ t: 'ear', expect, after, fallback }, vis || {});
+function answerPause(text) { const w = String(text).trim().split(/\s+/).length; return Math.min(20000, (1800 + w * 650 / S.rate) * S.pause); }
+const react = (en, fr, frOn) => say('en', pick(V.react), { label: 'Ton collègue', en, fr, frOn, pitch: 0.85 });
+const hit = id => { if (id) R.hits[id] = (R.hits[id] || 0) + 1; };
+const missed = id => { if (id) R.miss[id] = (R.miss[id] || 0) + 1; };
+
+function buildItem(kind, p, a) {
+  const id = p.id, ap = answerPause(p.en), steps = [];
+  const V1 = { en: p.en, fr: p.fr, frOn: true };
+  if (kind === 'teach') {
+    steps.push(say('fr', pick(V.newp), { label: 'Nouvelle phrase', en: '', fr: '' }),
+      say('en', p.en, { label: 'Écoute', en: p.en, fr: '' }), wait(600, { label: 'Écoute', en: p.en, fr: '' }),
+      say('fr', pick(V.means) + ' ' + p.fr, Object.assign({ label: 'Ça veut dire' }, V1)),
+      say('en', p.en, Object.assign({ label: 'Écoute encore' }, V1)),
+      say('fr', pick(V.your), Object.assign({ label: 'À toi' }, V1)),
+      ear([p.en], j => {
+        if (j.ok) { hit(id); return [react(p.en, p.fr, true)]; }
+        missed(id);
+        return [say('fr', pick(V.again), Object.assign({ label: 'Écoute encore' }, V1)), say('en', p.en, Object.assign({ label: 'Écoute encore', slow: true }, V1)), say('fr', pick(V.your), Object.assign({ label: 'À toi' }, V1)),
+          ear([p.en], j2 => { if (j2.ok) { hit(id); return [react(p.en, p.fr, true)]; } return [say('fr', pick(V.later), Object.assign({ label: 'Plus tard' }, V1))]; },
+            () => [wait(ap * 0.8, Object.assign({ label: 'Répète', turn: true }, V1))], Object.assign({ label: 'À toi', turn: true }, V1))];
+      }, () => [wait(ap, Object.assign({ label: 'À toi', turn: true }, V1)), say('en', p.en, Object.assign({ label: 'Encore une fois' }, V1)), wait(ap * 0.6, Object.assign({ label: 'Répète', turn: true }, V1))],
+      Object.assign({ label: 'À toi', turn: true }, V1)));
+  } else if (kind === 'recall') {
+    const V0 = { en: '', fr: p.fr, frOn: true };
+    steps.push(say('fr', pick(V.how) + ' ' + p.fr, Object.assign({ label: 'Comment dis-tu ?' }, V0)),
+      ear([p.en, p.short], j => {
+        if (j.ok) { hit(id); return [react(p.en, p.fr, true)]; }
+        missed(id);
+        return [say('fr', pick(['La réponse :', 'Ça se dit :', 'Écoute :']), Object.assign({ label: 'Réponse' }, V1)), say('en', p.en, Object.assign({ label: 'Réponse' }, V1)), say('fr', pick(V.your), Object.assign({ label: 'À toi' }, V1)),
+          ear([p.en, p.short], j2 => { if (j2.ok) { hit(id); return [react(p.en, p.fr, true)]; } return [say('en', p.en, Object.assign({ label: 'Réponse' }, V1)), wait(400, V1)]; },
+            () => [wait(ap * 0.8, Object.assign({ label: 'Répète', turn: true }, V1))], Object.assign({ label: 'À toi', turn: true }, V1))];
+      }, () => [wait(ap, Object.assign({ label: 'À toi', turn: true }, V0)), say('en', p.en, Object.assign({ label: 'Réponse' }, V1)), wait(ap * 0.6, Object.assign({ label: 'Répète', turn: true }, V1))],
+      Object.assign({ label: 'À toi', turn: true }, V0)));
+  } else if (kind === 'listen') {
+    steps.push(say('fr', pick(V.listen), { label: 'Écoute', en: '', fr: '' }),
+      say('en', p.en, { label: 'Écoute', en: p.en, fr: '' }),
+      wait(2000 * S.pause, { label: 'Tu comprends ?', turn: true, en: p.en, fr: p.fr }),
+      say('fr', pick(V.means) + ' ' + p.fr, Object.assign({ label: 'Ça veut dire' }, V1)),
+      say('en', p.en, Object.assign({ label: 'Écoute encore' }, V1)), wait(500, Object.assign({ label: 'Écoute encore' }, V1)));
+  } else {
+    const q = p.q, ans = q.a, apq = answerPause(ans);
+    const VQ = { en: q.en, fr: q.fr }, VA = { en: ans, fr: q.afr };
+    if (q.cue) steps.push(say('fr', q.cue, { label: 'Situation', en: '', fr: q.cue, frOn: true }));
+    if (q.en) steps.push(say('fr', pick(V.coll), { label: 'Ton collègue', en: '', fr: q.cue, frOn: !!q.cue }),
+      say('en', q.en, Object.assign({ label: 'Ton collègue', fast: q.fast, pitch: 0.85 }, VQ)));
+    steps.push(ear([ans, p.en, p.short], j => {
+      if (j.ok) { hit(id); return [react(ans, q.afr)]; }
+      missed(id);
+      return [say('fr', pick(V.ans), Object.assign({ label: 'Tu peux dire' }, VA)), say('en', ans, Object.assign({ label: 'Tu peux dire' }, VA)), say('fr', pick(V.your), Object.assign({ label: 'À toi' }, VA)),
+        ear([ans, p.en, p.short], j2 => { if (j2.ok) { hit(id); return [react(ans, q.afr)]; } return [say('en', ans, Object.assign({ label: 'Tu peux dire' }, VA)), wait(400, VA)]; },
+          () => [wait(apq * 0.8, Object.assign({ label: 'Répète', turn: true }, VA))], Object.assign({ label: 'À toi', turn: true }, VA))];
+    }, () => [wait(apq, Object.assign({ label: 'À toi', turn: true }, VQ)), say('fr', pick(V.ans), Object.assign({ label: 'Tu peux dire' }, VA)), say('en', ans, Object.assign({ label: 'Tu peux dire' }, VA)), wait(apq * 0.6, Object.assign({ label: 'Répète', turn: true }, VA))],
+    Object.assign({ label: 'À toi', turn: true }, VQ)));
+  }
+  return { kind, p, a, steps };
+}
+// A scripted scene: the colleague talks, you answer, your answer picks the branch.
+function sceneEnd(sc) { return [say('fr', 'Fin de la scène. ' + (pick(V.good) || 'Bien joué.'), { label: 'Scène terminée', en: '', fr: sc.t, frOn: true }), wait(500, { label: 'Scène terminée', en: '', fr: '' })]; }
+function nodeSteps(sc, k, depth) {
+  depth = depth || 0;
+  if (!k || depth > 12) return sceneEnd(sc);
+  const n = sceneNode(sc, k), VN = { en: n.en, fr: n.fr };
+  const go = o => (o.next ? nodeSteps(sc, o.next, depth + 1) : sceneEnd(sc));
+  return [say('en', n.en, Object.assign({ label: 'Ton collègue', pitch: 0.85 }, VN)),
+    ear(n.o.map(o => o.en), j => {
+      if (j.ok) { const o = n.o[j.idx]; return [react(o.en, o.fr)].concat(go(o)); }
+      const o = pick(n.o), VO = { en: o.en, fr: o.fr }, apq = answerPause(o.en);
+      return [say('fr', pick(V.ans), Object.assign({ label: 'Tu peux dire' }, VO)), say('en', o.en, Object.assign({ label: 'Tu peux dire' }, VO)), say('fr', pick(V.your), Object.assign({ label: 'À toi' }, VO)),
+        ear([o.en], j2 => (j2.ok ? [react(o.en, o.fr)] : [wait(300, VO)]).concat(go(o)), () => [wait(apq * 0.8, Object.assign({ label: 'Répète', turn: true }, VO))].concat(go(o)), Object.assign({ label: 'À toi', turn: true }, VO))];
+    }, () => { const o = pick(n.o), VO = { en: o.en, fr: o.fr }, apq = answerPause(o.en); return [wait(apq, Object.assign({ label: 'À toi', turn: true }, VN)), say('fr', pick(V.ans), Object.assign({ label: 'Tu peux dire' }, VO)), say('en', o.en, Object.assign({ label: 'Tu peux dire' }, VO)), wait(apq * 0.6, Object.assign({ label: 'Répète', turn: true }, VO))].concat(go(o)); },
+    Object.assign({ label: 'À toi', turn: true }, VN))];
+}
+function buildScene(sc) {
+  return { kind: 'scene', steps: [say('fr', 'On joue une scène : ' + sc.t + '. Réponds avec tes mots, je t\'écoute.', { label: 'Scène', en: '', fr: sc.t, frOn: true })].concat(nodeSteps(sc, sc.start, 0)) };
+}
+// "Je suis perdu": first a simpler English formula, then French.
+function helpSteps(item, level) {
+  const p = item.p, id = p.id, q = item.kind === 'dialog' && p.q.en ? p.q : null;
+  if (q) {
+    const ans = q.a, apq = answerPause(ans), VA = { en: ans, fr: q.afr };
+    if (level === 1) return [
+      say('fr', 'Plus simple.', { label: 'Plus simple', en: q.simple, fr: '' }),
+      say('en', q.simple, { label: 'Plus simple', en: q.simple, fr: '', slow: true, pitch: 0.85 }),
+      ear([ans, p.en, p.short], j => (j.ok ? (hit(id), [react(ans, q.afr)]) : [say('fr', pick(V.ans), Object.assign({ label: 'Tu peux dire' }, VA)), say('en', ans, Object.assign({ label: 'Tu peux dire', slow: true }, VA)), wait(apq * 0.6, Object.assign({ label: 'Répète', turn: true }, VA))]),
+        () => [wait(apq, { label: 'À toi', turn: true, en: q.simple, fr: '' }), say('en', ans, Object.assign({ label: 'Tu peux dire', slow: true }, VA)), wait(apq * 0.6, Object.assign({ label: 'Répète', turn: true }, VA))], { label: 'À toi', turn: true, en: q.simple, fr: '' })];
+    return [
+      say('fr', 'Il te dit : ' + q.fr + ' Tu peux répondre :', { label: 'En français', en: q.en, fr: q.fr, frOn: true }),
+      say('en', ans, Object.assign({ label: 'Tu peux dire', slow: true, frOn: true }, VA)),
+      say('fr', pick(V.your), Object.assign({ label: 'À toi', frOn: true }, VA)),
+      ear([ans, p.en, p.short], j => (j.ok ? (hit(id), [react(ans, q.afr, true)]) : [say('en', ans, Object.assign({ label: 'Tu peux dire', slow: true, frOn: true }, VA)), wait(400, VA)]),
+        () => [wait(apq, Object.assign({ label: 'À toi', turn: true, frOn: true }, VA)), say('en', ans, Object.assign({ label: 'Tu peux dire', slow: true, frOn: true }, VA))], Object.assign({ label: 'À toi', turn: true, frOn: true }, VA))];
+  }
+  const same = p.short === p.en, ap = answerPause(p.short), VS = { en: p.short, fr: '' }, VF = { en: p.short, fr: p.fr, frOn: true };
+  if (level === 1) return [
+    say('fr', same ? 'Plus lentement.' : 'Plus simple.', Object.assign({ label: same ? 'Plus lentement' : 'Plus simple' }, VS)),
+    say('en', p.short, Object.assign({ label: same ? 'Plus lentement' : 'Plus simple', slow: true }, VS)),
+    say('fr', pick(V.your), Object.assign({ label: 'À toi' }, VS)),
+    ear([p.short, p.en], j => (j.ok ? (hit(id), [react(p.short, p.fr)]) : [say('en', p.short, Object.assign({ label: 'Encore une fois', slow: true }, VS)), wait(400, VS)]),
+      () => [wait(ap, Object.assign({ label: 'À toi', turn: true }, VS)), say('en', p.short, Object.assign({ label: 'Encore une fois', slow: true }, VS)), wait(400, VS)], Object.assign({ label: 'À toi', turn: true }, VS))];
+  return [
+    say('fr', 'En français : ' + p.fr + ' En anglais :', Object.assign({ label: 'En français' }, VF)),
+    say('en', p.short, Object.assign({ label: 'En anglais', slow: true }, VF)),
+    say('fr', pick(V.your), Object.assign({ label: 'À toi' }, VF)),
+    ear([p.short, p.en], j => (j.ok ? (hit(id), [react(p.short, p.fr, true)]) : [say('en', p.short, Object.assign({ label: 'En anglais', slow: true }, VF)), wait(400, VF)]),
+      () => [wait(ap, Object.assign({ label: 'À toi', turn: true }, VF)), say('en', p.short, Object.assign({ label: 'En anglais', slow: true }, VF)), wait(400, VF)], Object.assign({ label: 'À toi', turn: true }, VF))];
+}
+// Picks what comes next: each new phrase gets S.reps passes, spaced out between the others, with one scene mid-session.
+const SEQ = ['recall', 'dialog', 'recall', 'listen', 'dialog', 'recall'];
+function nextItem() {
+  const remaining = R.target - R.elapsed;
+  if (remaining <= 0) return null;
+  const known = Object.keys(S.p).length + R.active.length;
+  if (!R.scene && known >= 4 && R.elapsed > R.target * 0.4 && remaining > 150000) {
+    R.scene = true;
+    const sc = SCENES[S.scene % SCENES.length];
+    S.scene = (S.scene + 1) % SCENES.length;
+    return buildScene(sc);
+  }
+  const need = R.active.filter(a => a.count < a.target);
+  const allAt = n => need.every(a => a.count >= n);
+  if (R.pool.length && remaining > 75000 && (need.length < 2 || (need.length < 3 && allAt(2)) || (need.length < 5 && allAt(3)))) {
+    const n = R.pool.shift(), a = { id: n.id, count: 0, target: n.review ? 3 : S.reps, off: n.review ? 1 : 0, review: n.review };
+    R.active.push(a);
+    return buildItem(n.review ? 'recall' : 'teach', P(n.id), a);
+  }
+  let cands = need.length ? need : R.active;
+  if (!cands.length) return null;
+  const others = cands.filter(a => a.id !== R.lastId);
+  if (others.length) cands = others;
+  const min = Math.min.apply(null, cands.map(a => a.count));
+  cands = cands.filter(a => a.count === min);
+  const a = cands[Math.floor(Math.random() * cands.length)], p = P(a.id);
+  let kind = SEQ[(Math.max(a.count, 1) - 1 + a.off) % SEQ.length];
+  if (kind === 'dialog' && !p.q) kind = 'recall';
+  return buildItem(kind, p, a);
+}
+function introItem(hasReview) {
+  const h = new Date().getHours(), hello = fill(h < 12 ? pick(['Good morning {name}.', 'Hello {name}.', 'Hi {name}, nice to see you.']) : pick(['Hello {name}.', 'Hi {name}, nice to see you.', 'Hello again, {name}.']));
+  const earTxt = earUsable() ? ' Je t\'écoute : réponds à voix haute, et si tu ne dis rien, je donne la réponse.' : ' Pendant les pauses, réponds à voix haute, ou écoute simplement.';
+  return { kind: 'intro', steps: [
+    say('en', hello, { label: 'Ton collègue', en: hello, fr: '' }),
+    say('fr', "C'est parti pour " + S.dur + ' minutes.' + earTxt + (hasReview ? ' On commence par ce que tu connais.' : ''), { label: 'Bienvenue', en: hello, fr: "C'est parti pour " + S.dur + ' minutes.' }),
+    wait(400, { label: 'Bienvenue', en: hello, fr: '' })] };
+}
+function outroItem() {
+  const bye = fill(pick(V.bye));
+  return { kind: 'outro', steps: [
+    say('fr', "C'est terminé pour aujourd'hui. Bonne route.", { label: 'Terminé', en: '', fr: "C'est terminé pour aujourd'hui." }),
+    say('en', bye, { label: 'Ton collègue', en: bye, fr: '' })] };
+}
+function tick() { if (R.stepStart) { R.elapsed += Math.min(60000, Date.now() - R.stepStart); R.stepStart = 0; } }
+function paintLive(st, earing) {
+  $('#lv-label').textContent = (earing ? 'À toi, je t\'écoute' : st.label) || '';
+  $('#lv-en').textContent = st.en || '';
+  const fr = $('#lv-fr');
+  fr.textContent = st.fr || '';
+  fr.classList.toggle('off', !(st.frOn || R.frTap) || !st.fr);
+  const live = $('#live');
+  live.classList.toggle('turn', !!st.turn);
+  live.classList.toggle('ear', !!earing);
+  if (!earing && st.t !== 'ear') { const hd = $('#lv-heard'); if (!hd.classList.contains('ok') || st.t === 'say' && st.lang === 'fr') { hd.textContent = ''; hd.classList.remove('ok'); } }
+  const frac = Math.max(0, Math.min(1, R.elapsed / R.target));
+  $('#lv-dot').style.left = (frac * 100) + '%';
+  const left = Math.max(0, Math.ceil((R.target - R.elapsed) / 60000));
+  $('#lv-time').textContent = left > 0 ? left + ' min' : 'Fin';
+}
+function runStep() {
+  if (!R.running || R.paused) return;
+  while (R.item && R.j >= R.item.steps.length) {
+    if (R.item.a) { R.item.a.count++; R.lastId = R.item.a.id; }
+    R.lost = 0; R.j = 0; R.frTap = false;
+    if (R.outro) R.item = null;
+    else { R.item = nextItem(); if (!R.item) { R.outro = true; R.item = outroItem(); } }
+  }
+  if (!R.item) return finishCar();
+  const st = R.item.steps[R.j], gen = ++R.gen;
+  R.stepStart = Date.now();
+  const next = () => { if (gen !== R.gen) return; tick(); R.j++; runStep(); };
+  if (st.t === 'ear') {
+    if (!earUsable()) { R.item.steps.splice(R.j + 1, 0, ...st.fallback()); return next(); }
+    paintLive(st, true);
+    const hd = $('#lv-heard'); hd.textContent = ''; hd.classList.remove('ok');
+    const quiet = 3500 * S.pause + 1500, total = Math.min(26000, quiet + 10000);
+    setTimeout(() => {
+      if (gen !== R.gen) return;
+      listen({ quiet, total, onInterim: t => { if (gen === R.gen) hd.textContent = t; } }).then(res => {
+        if (gen !== R.gen) return;
+        const j = res.heard.length ? judge(res.heard, st.expect) : { ok: false, score: 0, idx: -1, heard: '' };
+        if (res.heard.length) R.heard++;
+        if (j.ok) { hd.textContent = 'Compris !'; hd.classList.add('ok'); }
+        else hd.textContent = res.heard.length ? 'Pas sûr. Écoute :' : '';
+        const branch = st.after(j, res) || [];
+        R.item.steps.splice(R.j + 1, 0, ...branch);
+        tick(); R.j++; runStep();
+      });
+    }, 250);
+    return;
+  }
+  paintLive(st, false);
+  if (st.t === 'say') speak(st.text, st.lang, st.lang === 'fr' ? 1 : st.slow ? slowRate() : st.fast ? 1.15 : S.rate, next, st.pitch);
+  else { const bar = $('#lv-heard'); if (st.turn) { bar.textContent = ''; } R.timer = setTimeout(next, st.ms); }
+}
+function haltStep() { R.gen++; tick(); stopEar(); stopSpeech(); clearTimeout(R.timer); }
+function paintPause() {
+  $('#lv-pause').textContent = R.paused ? 'Reprendre' : 'Pause';
+  $('#lv-stop').hidden = !R.paused;
+  if (R.paused) { $('#lv-label').textContent = 'En pause'; $('#live').classList.remove('turn', 'ear'); }
+}
+function carStart() {
+  const due = dueIds(), fresh = newIds();
+  let pool = due.map(id => ({ id, review: true })).concat(fresh.map(id => ({ id, review: false })));
+  if (!pool.length) pool = ids().filter(id => S.p[id]).sort((a, b) => (S.p[a].last < S.p[b].last ? -1 : 1)).slice(0, 12).map(id => ({ id, review: true }));
+  Object.assign(R, { running: true, paused: false, item: introItem(due.length > 0), j: 0, lost: 0, lostIds: {}, hits: {}, miss: {}, active: [], pool, lastId: null, elapsed: 0, target: S.dur * 60000, stepStart: 0, outro: false, scene: false, frTap: false, heard: 0 });
+  $('#lv-mid').hidden = false; $('#lv-bot').hidden = false; $('#lv-end').hidden = true;
+  $('#lv-sub').textContent = earUsable() ? 'Réponds à voix haute, je t\'écoute. Si tu ne dis rien, je donne la réponse.' : 'Réponds à voix haute, ou écoute simplement. La suite arrive toute seule.';
+  $('#live').hidden = false;
+  paintPause(); refreshSegs(); lockScreen();
+  runStep();
+}
+function carPause() {
+  if (!R.running) return;
+  if (R.paused) { R.paused = false; paintPause(); runStep(); }
+  else { haltStep(); R.paused = true; paintPause(); }
+}
+function carLost() {
+  if (!R.running || !R.item || !R.item.p) return;
+  haltStep();
+  R.lost = Math.min(R.lost + 1, 2);
+  R.lostIds[R.item.p.id] = 1;
+  R.item.steps = helpSteps(R.item, R.lost);
+  R.j = 0; R.paused = false; paintPause();
+  runStep();
+}
+function finishCar() {
+  if (!R.running) return;
+  haltStep(); R.running = false; R.paused = false; unlockScreen();
+  let worked = 0, fresh = 0, good = 0, lastSit = '';
+  R.active.forEach(a => {
+    if (a.count < 1) return;
+    worked++; if (!a.review) fresh++;
+    const h = R.hits[a.id] || 0, m = R.miss[a.id] || 0;
+    const ok = !R.lostIds[a.id] && (R.heard ? h > 0 && h >= m : a.count >= 2);
+    if (ok) good++;
+    mark(a.id, ok); lastSit = P(a.id).sit;
+  });
+  const min = Math.max(1, Math.round(R.elapsed / 60000));
+  $('#lv-mid').hidden = true; $('#lv-bot').hidden = true;
+  const end = $('#lv-end'); end.hidden = false;
+  $('#live').classList.remove('turn', 'ear');
+  if (!worked) { end.innerHTML = '<p class="phrase">Séance arrêtée.</p><button class="btn big" type="button" data-act="car-close">Fermer</button>'; return; }
+  S.last = { d: today(), mode: 'car', sit: lastSit };
+  save();
+  end.innerHTML = '<p class="lv-label">Séance terminée</p><p class="phrase">See you soon, ' + esc(S.name) + '.</p>' +
+    '<p class="lv-fr">' + min + ' min · ' + worked + (worked > 1 ? ' phrases travaillées' : ' phrase travaillée') + (fresh ? ', dont ' + fresh + (fresh > 1 ? ' nouvelles' : ' nouvelle') : '') + (R.heard ? ' · ' + good + (good > 1 ? ' comprises' : ' comprise') + ' du premier coup' : '') + (R.scene ? ' · une scène jouée' : '') + '.</p>' +
+    '<p class="lbl">C\'était comment ?</p><div class="stack">' +
+    '<button class="btn ghost" type="button" data-act="car-fb" data-val="easy">Trop facile</button>' +
+    '<button class="btn" type="button" data-act="car-fb" data-val="ok">Juste bien</button>' +
+    '<button class="btn ghost" type="button" data-act="car-fb" data-val="hard">Trop dur</button></div>';
+}
+function carFeedback(v) {
+  if (v === 'easy') S.reps = Math.max(4, S.reps - 1);
+  if (v === 'hard') { S.reps = Math.min(8, S.reps + 1); S.pause = Math.min(2, S.pause + 0.5); }
+  if (v !== 'ok') save();
+  $('#live').hidden = true;
+  toast(v === 'easy' ? 'Noté. On avancera plus vite la prochaine fois.' : v === 'hard' ? 'Noté. On ira plus doucement, avec plus de temps pour répondre.' : 'Parfait. On garde ce rythme.');
+  go('home');
+}
+
+/* ------------------------------------------------------------- home: train */
+const H = { tab: 'train', queue: [], i: 0, lv: 0, shown: false, kind: '', ord: null, count: 0, day: '', fr: false, ear: '', heard: '' };
+function resetCard() { H.lv = 0; H.shown = false; H.kind = ''; H.ord = null; H.fr = false; H.ear = ''; H.heard = ''; stopEar(); }
+function buildQueue() {
+  const due = dueIds().slice(0, 8), fresh = newIds().slice(0, due.length > 5 ? 1 : 3);
+  H.queue = due.concat(fresh);
+  if (!H.queue.length) H.queue = ids().filter(id => S.p[id]).sort((a, b) => (S.p[a].last < S.p[b].last ? -1 : 1)).slice(0, 6);
+  H.i = 0; H.count = 0; H.day = today(); resetCard();
+}
+function cardKind(id, idx) {
+  const e = S.p[id];
+  if (!e) return 'new';
+  return P(id).en.split(/\s+/).length >= 3 && ((e.days || 0) + (idx || 0)) % 2 === 1 ? 'order' : 'recall';
+}
+function initOrder(p) {
+  const words = p.en.split(/\s+/).map((w, i) => ({ w, i }));
+  let sh = words.slice();
+  for (let n = 0; n < 6; n++) { sh = sh.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]); if (sh.some((x, i) => x.i !== i)) break; }
+  return { words, left: sh, built: [] };
+}
+const frBlock = (fr, open, cls) => '<div class="frbox"><button class="trbtn" type="button" data-act="fr" aria-expanded="' + (open ? 'true' : 'false') + '">' + ICON_TR + 'Traduction</button><p class="' + (cls || 'mean') + ' fr"' + (open ? '' : ' hidden') + '>' + esc(fr) + '</p></div>';
+function hintHtml(p) {
+  if (H.lv === 1) return '<div class="hint"><span class="k">' + (p.short === p.en ? 'Plus lentement' : 'Plus simple') + '</span><span class="en">' + esc(p.short) + '</span></div>';
+  if (H.lv >= 2) return '<div class="hint"><span class="k">En français</span><span>' + esc(p.fr) + '</span><span class="k">En anglais</span><span class="en">' + esc(p.en) + '</span></div>';
+  return '';
+}
+const lostBtn = () => (H.lv < 2 ? '<button class="btn turn" type="button" data-act="tr-lost">' + (H.lv ? 'Encore perdu' : 'Je suis perdu') + '</button>' : '');
+const listenBtn = (t, label) => '<button class="btn ghost" type="button" data-act="say" data-t="' + esc(t) + '">' + ICON_PLAY + (label || 'Écouter') + '</button>';
+function micBlock() {
+  if (!earUsable()) return '';
+  if (H.ear === 'listening') return '<div class="verdict wait listening"><span class="mic"></span><span>Je t\'écoute… <span class="heard" id="heard"></span></span></div>';
+  if (H.ear === 'ok') return '<div class="verdict ok">Compris !</div>';
+  let h = '';
+  if (H.ear === 'no') h = '<div class="verdict no"><span>Pas encore compris. <span class="heard">J\'ai entendu : « ' + esc(H.heard) + ' »</span></span></div>';
+  if (H.ear === 'silent') h = '<div class="verdict no">Je n\'ai rien entendu. Parle un peu plus fort, près du micro.</div>';
+  return h + '<button class="btn" type="button" data-act="tr-mic">' + ICON_MIC + (H.ear ? 'Réessayer au micro' : 'Dis-la au micro') + '</button>';
+}
+function renderTrain() {
+  const box = $('#house-body');
+  if (!box) return;
+  if (!H.queue.length) buildQueue();
+  if (H.i >= H.queue.length) {
+    const more = newIds().length > 0;
+    box.innerHTML = '<article class="card"><p class="eyebrow">S\'entraîner</p><h2>C\'est tout pour maintenant.</h2>' +
+      '<p>' + H.count + (H.count > 1 ? ' phrases travaillées.' : ' phrase travaillée.') + ' Elles reviendront toutes seules au bon moment.</p>' +
+      '<div class="row"><button class="btn" type="button" data-act="tr-more">' + (more ? 'Continuer avec de nouvelles phrases' : 'Revoir quelques phrases') + '</button>' +
+      '<button class="btn ghost" type="button" data-act="house-tab" data-val="chat">Jouer une scène</button></div></article>';
+    return;
+  }
+  const id = H.queue[H.i], p = P(id);
+  if (!H.kind) H.kind = cardKind(id, H.i);
+  if (H.kind === 'order' && !H.ord) H.ord = initOrder(p);
+  const mic = micBlock();
+  let h = '<div class="bar-top"><span class="count">Phrase ' + (H.i + 1) + ' sur ' + H.queue.length + '</span><span class="eyebrow">' + esc(p.sit) + '</span></div><article class="card">';
+  if (H.kind === 'new') {
+    h += '<p class="eyebrow">Nouvelle phrase</p><p class="phrase en">' + esc(p.en) + '</p>' + (p.pr ? '<p class="pron">Se prononce à peu près : ' + esc(p.pr) + '</p>' : '') +
+      (p.tip ? '<p class="tip">' + esc(p.tip) + '</p>' : '') + hintHtml(p) +
+      '<div class="row">' + listenBtn(p.en) + lostBtn() + '</div>' + frBlock(p.fr, H.fr || H.lv >= 2) +
+      '<p class="do">' + (mic ? 'Écoute-la, puis dis-la au micro.' : 'Dis-la à voix haute, deux ou trois fois.') + '</p>' + mic +
+      (H.ear === 'ok' ? '' : '<button class="btn' + (mic ? ' ghost' : '') + '" type="button" data-act="tr-ok">' + (mic ? 'Passer sans le micro' : 'Je l\'ai dite') + '</button>');
+  } else if (H.kind === 'recall') {
+    h += '<p class="eyebrow">Comment dis-tu ?</p><p class="phrase prompt">' + esc(p.fr) + '</p>';
+    if (H.shown) h += '<p class="phrase en">' + esc(p.en) + '</p>' + (p.pr ? '<p class="pron">Se prononce à peu près : ' + esc(p.pr) + '</p>' : '') + hintHtml(p) +
+      '<div class="row">' + listenBtn(p.en, 'Réécouter') + '</div>' + mic + (H.ear === 'ok' ? '' : '<div class="row"><button class="btn' + (mic ? ' ghost' : '') + '" type="button" data-act="tr-ok">Je l\'avais</button><button class="btn ghost" type="button" data-act="tr-no">Pas encore</button></div>');
+    else h += hintHtml(p) + '<p class="do">' + (mic ? 'Dis-la au micro, ou vérifie d\'abord.' : 'Essaie de la dire à voix haute, puis vérifie.') + '</p>' + mic + '<div class="row"><button class="btn' + (mic ? ' ghost' : '') + '" type="button" data-act="tr-show">' + ICON_PLAY + 'Écouter la réponse</button>' + lostBtn() + '</div>';
+  } else {
+    const o = H.ord, done = !o.left.length;
+    h += '<p class="eyebrow">Remets les mots dans l\'ordre</p><p class="phrase prompt">' + esc(p.fr) + '</p>' +
+      '<div class="built">' + o.built.map(x => '<span>' + esc(x.w) + '</span>').join('') + '</div>' +
+      '<div class="words">' + o.left.map((x, k) => '<button class="word" type="button" data-act="tr-word" data-k="' + k + '">' + esc(x.w) + '</button>').join('') + '</div>' + hintHtml(p);
+    if (done) h += (p.pr ? '<p class="pron">Se prononce à peu près : ' + esc(p.pr) + '</p>' : '') + '<p class="do">' + (mic ? 'Maintenant, dis-la au micro.' : 'Dis-la à voix haute.') + '</p>' + mic + '<div class="row">' + listenBtn(p.en, 'Réécouter') + (H.ear === 'ok' ? '' : '<button class="btn' + (mic ? ' ghost' : '') + '" type="button" data-act="tr-ok">Continuer</button>') + '</div>';
+    else h += '<div class="row">' + lostBtn() + '</div>';
+  }
+  box.innerHTML = h + '</article>';
+}
+function trainNext(ok) {
+  const id = H.queue[H.i];
+  mark(id, ok && (H.kind === 'new' || H.lv === 0 || H.ear === 'ok'));
+  S.last = { d: today(), mode: 'home', sit: P(id).sit };
+  save();
+  H.i++; H.count++; resetCard(); renderTrain();
+  if (H.i < H.queue.length && cardKind(H.queue[H.i], H.i) === 'new') sayNow(P(H.queue[H.i]).en);
+}
+async function trainMic() {
+  const p = P(H.queue[H.i]);
+  if (!p || !earUsable()) return;
+  if (!EAR.granted) { const okp = await earPermission(); if (!okp) { renderTrain(); return; } }
+  stopSpeech();
+  H.ear = 'listening'; H.heard = ''; renderTrain();
+  const res = await listen({ quiet: 7000, total: 16000, onInterim: t => { const el = $('#heard'); if (el) el.textContent = t; } });
+  if (H.ear !== 'listening') return;
+  const j = res.heard.length ? judge(res.heard, [p.en, p.short]) : { ok: false };
+  H.heard = res.heard[0] || '';
+  H.ear = j.ok ? 'ok' : (res.heard.length ? 'no' : 'silent');
+  if (!j.ok && H.kind === 'recall') H.shown = true;
+  renderTrain();
+  if (j.ok) { speak(pick(V.react), 'en', S.rate); const i = H.i; setTimeout(() => { if (H.ear === 'ok' && H.i === i) trainNext(true); }, 1300); }
+  else if (res.heard.length) sayNow(p.en);
+}
+
+/* --------------------------------------------------------------- home: scenes */
+const C = { script: null, busy: false, note: '', ear: '', heard: '' };
+const onChat = () => view === 'house' && H.tab === 'chat';
+function scriptNext(next) {
+  if (!C.script) {
+    const sc = SCENES[S.scene % SCENES.length];
+    S.scene = (S.scene + 1) % SCENES.length;
+    C.script = { sc, k: sc.start };
+  } else C.script.k = next;
+  let msg;
+  if (C.script.k) {
+    const n = sceneNode(C.script.sc, C.script.k);
+    msg = { r: 'c', en: n.en, simple: n.simple, fr: n.fr, sug: n.o.map(o => ({ en: o.en, fr: o.fr, next: o.next })), lv: 0, scene: C.script.sc.t };
+  } else {
+    msg = { r: 'c', en: pick(["That was nice. Same time tomorrow?", "Good talk, " + S.name + ". See you soon!", "Thanks for the chat. Bye!"]), simple: 'See you soon!', fr: "C'était bien. À bientôt !", sug: [], lv: 0, end: true };
+    C.script = null;
+  }
+  S.chat.push(msg);
+  if (S.chat.length > 16) S.chat = S.chat.slice(-16);
+  C.busy = false; C.ear = ''; C.heard = ''; save(); renderChat();
+  if (onChat()) speak(msg.en, 'en', S.rate);
+}
+function chatStart() { stopEar(); S.chat = []; C.script = null; C.note = ''; C.ear = ''; scriptNext(); }
+function chatSend(text, next) { if (C.busy) return; C.busy = true; S.chat.push({ r: 'u', text }); scriptNext(next === undefined ? null : next); }
+async function chatMic() {
+  const last = S.chat[S.chat.length - 1];
+  if (!last || last.r !== 'c' || !last.sug || !last.sug.length || !earUsable()) return;
+  if (!EAR.granted) { const okp = await earPermission(); if (!okp) { renderChat(); return; } }
+  stopSpeech();
+  C.ear = 'listening'; C.heard = ''; renderChat();
+  const res = await listen({ quiet: 7000, total: 16000, onInterim: t => { const el = $('#heard'); if (el) el.textContent = t; } });
+  if (C.ear !== 'listening') return;
+  const j = res.heard.length ? judge(res.heard, last.sug.map(s => s.en)) : { ok: false };
+  if (j.ok) { const s = last.sug[j.idx]; C.ear = ''; speak(pick(V.react), 'en', S.rate, () => { if (onChat()) chatSend(s.en, s.next); }); if (!TTS.ok && !AUD.ok) chatSend(s.en, s.next); }
+  else { C.heard = res.heard[0] || ''; C.ear = res.heard.length ? 'no' : 'silent'; renderChat(); }
+}
+function renderChat() {
+  const box = $('#house-body');
+  if (!box || !onChat()) return;
+  if (!S.chat.length) {
+    box.innerHTML = '<article class="card"><p class="eyebrow">Scènes</p><h2>Une petite scène, à ton niveau.</h2>' +
+      '<p>Ton collègue te parle en anglais très simple dans une situation du quotidien. Tu réponds au micro, ou en touchant une réponse. Ta réponse change la suite.</p>' +
+      (C.note ? '<p class="warn">' + esc(C.note) + '</p>' : '') +
+      '<button class="btn" type="button" data-act="chat-start">Jouer une scène</button></article>';
+    return;
+  }
+  let lastC = -1;
+  S.chat.forEach((m, i) => { if (m.r === 'c') lastC = i; });
+  const scene = (S.chat.find(m => m.scene) || {}).scene;
+  let h = (scene ? '<p class="eyebrow">Scène : ' + esc(scene) + '</p>' : '') + '<div class="chat">';
+  S.chat.forEach((m, i) => {
+    if (m.r === 'u') { h += '<div class="msg u"><div class="bubble">' + esc(m.text) + '</div></div>'; return; }
+    const shown = m.lv >= 1 ? m.simple : m.en, frOpen = m.lv >= 2 || m.showFr;
+    h += '<div class="msg c"><div class="bubble"><p class="en">' + esc(shown) + '</p>' +
+      (m.fr ? '<button class="trbtn" type="button" data-act="chat-fr" data-i="' + i + '" aria-expanded="' + (frOpen ? 'true' : 'false') + '">' + ICON_TR + 'Traduction</button>' + (frOpen ? '<p class="fr">' + esc(m.fr) + '</p>' : '') : '') + '</div>';
+    if (i === lastC) h += '<div class="row"><button class="btn ghost sm" type="button" data-act="say" data-t="' + esc(shown) + '">' + ICON_PLAY + 'Réécouter</button>' +
+      (m.lv < 2 ? '<button class="btn turn sm" type="button" data-act="chat-lost">' + (m.lv ? 'Encore perdu' : 'Je suis perdu') + '</button>' : '') + '</div>';
+    h += '</div>';
+  });
+  h += '</div>';
+  const last = S.chat[S.chat.length - 1];
+  if (last && last.r === 'c' && last.sug && last.sug.length) {
+    h += '<div class="stack"><p class="k">Réponds à voix haute</p>';
+    if (earUsable()) {
+      if (C.ear === 'listening') h += '<div class="verdict wait listening"><span class="mic"></span><span>Je t\'écoute… <span class="heard" id="heard"></span></span></div>';
+      else {
+        if (C.ear === 'no') h += '<div class="verdict no"><span>Je n\'ai pas compris. <span class="heard">J\'ai entendu : « ' + esc(C.heard) + ' »</span></span></div>';
+        if (C.ear === 'silent') h += '<div class="verdict no">Je n\'ai rien entendu.</div>';
+        h += '<button class="btn" type="button" data-act="chat-mic">' + ICON_MIC + (C.ear ? 'Réessayer au micro' : 'Répondre au micro') + '</button>';
+      }
+      h += '<p class="k">Ou touche une réponse</p>';
+    }
+    h += '<div class="sugs">' + last.sug.map((s, k) => '<div class="frbox"><div class="sugrow"><button class="sug" type="button" data-act="chat-sug" data-k="' + k + '"><span class="en">' + esc(s.en) + '</span></button>' +
+      (s.fr ? '<button class="trbtn" type="button" data-act="fr" aria-expanded="false" aria-label="Traduction">' + ICON_TR + '</button>' : '') + '</div>' + (s.fr ? '<p class="sugfr fr" hidden>' + esc(s.fr) + '</p>' : '') + '</div>').join('') + '</div></div>';
+  }
+  h += '<button class="link" type="button" data-act="chat-start">' + (last && last.end ? 'Nouvelle scène' : 'Recommencer une scène') + '</button>';
+  box.innerHTML = h;
+  const lastEl = box.querySelector('.chat').lastElementChild;
+  if (lastEl && lastEl.scrollIntoView) lastEl.scrollIntoView({ block: 'nearest' });
+}
+
+/* ------------------------------------------------------------------- voice UI */
+const UA = navigator.userAgent || '';
+const PLAT = /iPhone|iPad|iPod/.test(UA) ? 'ios' : /Android/.test(UA) ? 'android' : /Macintosh/.test(UA) ? 'mac' : /Windows/.test(UA) ? 'win' : 'other';
+const IS_EDGE = /Edg\//.test(UA);
+function voiceHelp() {
+  const steps = {
+    ios: ['Ouvre Réglages, puis Accessibilité, puis Contenu énoncé, puis Voix.', 'Dans Anglais, choisis une voix et télécharge sa version « Améliorée » ou « Premium » (Ava, Evan ou Zoe, par exemple). Fais pareil dans Français si tu veux un narrateur plus doux.', 'Recharge cette page, puis choisis la voix dans Réglages, plus bas.'],
+    android: ['Ouvre Paramètres, cherche « Synthèse vocale » (souvent dans Système, puis Langues et saisie).', 'Choisis le moteur Google, ouvre ses réglages, puis « Installer les données vocales ». Dans English (United States), télécharge une voix de meilleure qualité.', 'Redémarre Chrome, recharge cette page, puis choisis la voix dans Réglages, plus bas.'],
+    win: IS_EDGE ? ['Tu es déjà dans Edge : choisis une voix « Online (Natural) », comme Aria, Jenny ou Guy, dans Réglages, plus bas. Elles ont besoin d\'internet.'] : ['Le plus simple : ouvre cette page dans Microsoft Edge. Ses voix « Natural » (Aria, Jenny, Guy) sont les plus naturelles, sans rien installer.', 'Dans Chrome, choisis plutôt « Google US English » ou « Google UK English » dans Réglages, plus bas. Elles ont besoin d\'internet.'],
+    mac: ['Ouvre Réglages Système, puis Accessibilité, puis Contenu énoncé.', 'Dans Voix du système, ouvre « Gérer les voix » et télécharge une voix anglaise « Premium » ou « Améliorée ».', 'Recharge cette page, puis choisis la voix dans Réglages, plus bas.'],
+    other: ['Installe une voix anglaise de meilleure qualité dans les réglages de synthèse vocale de ton appareil, puis recharge cette page et choisis-la dans Réglages, plus bas.']
+  }[PLAT];
+  return '<div class="help"><h3>Pour une voix plus naturelle</h3>' +
+    (AUD.ok ? '<p class="note">Les phrases du cours sont dites par la voix intégrée du collègue. La voix de ton appareil sert pour le français. Voici comment l\'améliorer.</p>' : '<p class="note">La page lit avec les voix de ton appareil. Voici comment en obtenir de meilleures.</p>') +
+    '<ol>' + steps.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol></div>';
+}
+function micField() {
+  let h = '<div class="field" id="mic-field"><span class="lbl">Écoute</span>';
+  if (!EAR.ok) return h + '<p class="warn">Ce navigateur ne sait pas écouter. Sans micro, ton collègue te laisse une pause puis donne la réponse. Pour qu\'il t\'entende, ouvre cette page dans Chrome, Edge ou Safari.</p></div>';
+  h += '<div class="seg" role="group" aria-label="Écoute"><button type="button" data-act="ear" data-val="on" aria-pressed="' + (S.ear !== 'off') + '">Il m\'écoute</button><button type="button" data-act="ear" data-val="off" aria-pressed="' + (S.ear === 'off') + '">Sans micro</button></div>';
+  if (S.ear !== 'off') {
+    if (EAR.denied) h += '<p class="warn">Le micro est refusé pour cette page. Autorise-le dans les réglages du navigateur (icône à gauche de l\'adresse), puis recharge.</p>';
+    else if (!EAR.granted) h += '<div class="row"><button class="btn ghost sm" type="button" data-act="mic-allow">' + ICON_MIC + 'Autoriser le micro</button><span class="note">À faire une fois, avant de prendre la route.</span></div>';
+    else h += '<p class="note">Micro prêt. Ton collègue t\'écoute après chaque question et avance dès qu\'il t\'a compris.</p>';
+  }
+  return h + '</div>';
+}
+function voiceField(withHelp) {
+  let h = '<div class="field" id="voice-field"><span class="lbl">Voix du collègue</span>';
+  if (AUD.ok) h += '<div class="seg" role="group" aria-label="Voix du collègue"><button type="button" data-act="engine" data-val="built" aria-pressed="' + (S.engine !== 'device') + '">Intégrée</button><button type="button" data-act="engine" data-val="device" aria-pressed="' + (S.engine === 'device') + '">Mon appareil</button></div>';
+  if (TTS.enList.length > 1 && (!AUD.ok || S.engine === 'device')) h += '<select class="vsel" id="set-voice" aria-label="Voix anglaise de l\'appareil">' + TTS.enList.map(v => '<option value="' + esc(v.voiceURI) + '"' + (TTS.en && TTS.en.voiceURI === v.voiceURI ? ' selected' : '') + '>' + esc(v.name + ' (' + v.lang + ')') + '</option>').join('') + '</select>';
+  else if (!AUD.ok && TTS.en) h += '<p class="note">Voix actuelle : ' + esc(TTS.en.name) + '</p>';
+  h += '<div class="row"><button class="btn ghost sm" type="button" data-act="say" data-t="' + esc('Hello ' + S.name + ', I am your English colleague.') + '">' + ICON_PLAY + 'Tester</button>' +
+    (withHelp ? '<button class="link" type="button" data-act="voice-help">Voix plus naturelle ?</button>' : '') + '</div>' +
+    (withHelp ? '<div id="voice-help" hidden>' + voiceHelp() + '</div>' : '') + '</div>';
+  return h;
+}
+function refreshVoiceUI() { const f = $('#voice-field'); if (!f) return; const open = $('#voice-help') && !$('#voice-help').hidden; f.outerHTML = voiceField(true); if (open && $('#voice-help')) $('#voice-help').hidden = false; refreshSegs(); }
+function refreshMicUI() { const f = $('#mic-field'); if (f) f.outerHTML = micField(); refreshSegs(); }
+
+/* -------------------------------------------------------------------- views */
+const main = $('#main');
+let view = 'home';
+const seg = (k, opts, label) => '<div class="seg" role="group" aria-label="' + esc(label) + '">' + opts.map(o => '<button type="button" data-act="set" data-k="' + k + '" data-val="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>';
+const SPEEDS = [[0.5, '×0.5'], [0.7, '×0.7'], [1, '×1']];
+function refreshSegs() { document.querySelectorAll('[data-act="set"]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.val) === Number(S[b.dataset.k])))); }
+function phraseCard(p, kicker) {
+  return '<article class="card"><p class="eyebrow">' + esc(kicker) + '</p><p class="phrase en">' + esc(p.en) + '</p>' + (p.pr ? '<p class="pron">Se prononce à peu près : ' + esc(p.pr) + '</p>' : '') +
+    '<div class="row">' + listenBtn(p.en) + '</div>' + frBlock(p.fr, false) + '</article>';
+}
+function renderHome() {
+  const st = stats(), due = dueIds(), fresh = newIds(), first = !Object.keys(S.p).length;
+  let lead;
+  if (first) lead = 'Je suis ton collègue anglophone. On avance à ton rythme, une phrase à la fois. Je t\'écoute, et tu peux te tromper autant que tu veux : ici, pas de note et pas de chrono.';
+  else lead = 'Content de te revoir.' + (S.last && S.last.sit ? ' La dernière fois, on a travaillé « ' + S.last.sit + ' ».' : '') +
+    (due.length ? ' Aujourd\'hui, ' + due.length + (due.length > 1 ? ' phrases reviennent' : ' phrase revient') + ', puis on continue.' : ' On continue quand tu veux.');
+  const nx = due.length ? P(due[0]) : fresh.length ? P(fresh[0]) : null;
+  main.innerHTML = '<header class="hello"><p class="eyebrow">Ton collègue anglophone</p><h1>Hello ' + esc(S.name) + '.</h1><p class="lead">' + esc(lead) + '</p></header>' +
+    (TTS.ok || AUD.ok ? '' : '<p class="warn">Ce navigateur ne sait pas lire à voix haute. Ouvre cette page dans Chrome, Edge ou Safari pour entendre ton collègue.</p>') +
+    '<section class="modes">' +
+    '<button class="mode" type="button" data-act="go" data-v="car"><span class="mode-k">En voiture</span><span class="mode-t">Tout à la voix, mains libres</span><span class="mode-d">Il parle, tu réponds, il t\'écoute et avance dès qu\'il t\'a compris. Une scène à jouer au milieu de chaque séance.</span></button>' +
+    '<button class="mode alt" type="button" data-act="go" data-v="house"><span class="mode-k">À la maison</span><span class="mode-t">S\'entraîner et jouer des scènes</span><span class="mode-d">Des phrases expliquées, de petits exercices au micro, et des scènes du quotidien où ta réponse change la suite.</span></button>' +
+    '</section>' +
+    (nx ? '<section class="stack"><h2>' + (first ? 'Ta première phrase' : due.length ? 'Elle revient aujourd\'hui' : 'La prochaine phrase') + '</h2>' + phraseCard(nx, nx.sit) + '</section>' : '') +
+    '<p class="tally"><span><b>' + st.solid + '</b> ' + (st.solid > 1 ? 'phrases solides' : 'phrase solide') + '</span><span><b>' + st.learning + '</b> en cours</span><span><b>' + st.fresh + '</b> à découvrir</span></p>';
+}
+function renderCar() {
+  const due = dueIds(), fresh = newIds();
+  let plan;
+  if (!Object.keys(S.p).length) plan = 'Au programme : tes premières phrases de « ' + SITS[0].t + ' ».';
+  else if (due.length && fresh.length) plan = 'Au programme : ' + due.length + (due.length > 1 ? ' phrases à revoir' : ' phrase à revoir') + ', puis la suite de « ' + P(fresh[0]).sit + ' », et une scène à jouer.';
+  else if (due.length) plan = 'Au programme : ' + due.length + (due.length > 1 ? ' phrases à revoir' : ' phrase à revoir') + ', et une scène à jouer.';
+  else if (fresh.length) plan = 'Au programme : la suite de « ' + P(fresh[0]).sit + ' », et une scène à jouer.';
+  else plan = 'Au programme : on repasse les phrases que tu connais, et une scène à jouer.';
+  main.innerHTML = '<header class="stack"><h1>En voiture</h1><p class="lead">Lance la séance avant de démarrer, pose le téléphone, et laisse ton collègue mener. Il pose une question, tu réponds à voix haute, il t\'écoute et enchaîne.</p></header>' +
+    (TTS.ok || AUD.ok ? '' : '<p class="warn">Ce navigateur ne sait pas lire à voix haute. Ouvre cette page dans Chrome, Edge ou Safari.</p>') +
+    '<div class="field"><span class="lbl">Durée</span>' + seg('dur', [[10, '10 min'], [20, '20 min'], [30, '30 min']], 'Durée de la séance') + '</div>' +
+    '<div class="field"><span class="lbl">Vitesse de l\'anglais</span>' + seg('rate', SPEEDS, 'Vitesse de l\'anglais') + '</div>' +
+    '<div class="field"><span class="lbl">Temps pour répondre</span>' + seg('pause', [[1, 'Normal'], [1.5, 'Long'], [2, 'Très long']], 'Temps pour répondre') + '</div>' +
+    micField() + voiceField(true) +
+    '<p class="lead">' + esc(plan) + '</p>' +
+    '<button class="btn big" type="button" data-act="car-start">Démarrer la séance</button>' +
+    '<p class="note">Garde l\'écran allumé et le son monté. Pour un long trajet, enchaîne plusieurs séances. Pendant que tu conduis, laisse l\'écran tranquille : tout continue sans toi. À l\'arrêt, touche le texte pour voir la traduction.</p>';
+}
+function renderHouse() {
+  main.innerHTML = '<header class="stack"><h1>À la maison</h1>' +
+    '<div class="bar-top"><div class="seg" role="group" aria-label="Activité">' +
+    '<button type="button" data-act="house-tab" data-val="train" aria-pressed="' + (H.tab === 'train') + '">S\'entraîner</button>' +
+    '<button type="button" data-act="house-tab" data-val="chat" aria-pressed="' + (H.tab === 'chat') + '">Scènes</button></div>' +
+    seg('rate', SPEEDS, 'Vitesse de l\'anglais') + '</div></header><div id="house-body" class="stack"></div>';
+  if (H.tab === 'train') renderTrain(); else renderChat();
+}
+function renderMe() {
+  const st = stats(), cat = catalog(), groups = {};
+  cat.forEach(r => { (groups[r.sit] = groups[r.sit] || []).push(r.id); });
+  const LABEL = { fresh: 'À découvrir', learning: 'En cours', solid: 'Solide' };
+  let h = '<header class="stack"><h1>Mes acquis</h1><p class="tally"><span><b>' + st.solid + '</b> ' + (st.solid > 1 ? 'solides' : 'solide') + '</span><span><b>' + st.learning + '</b> en cours</span><span><b>' + st.fresh + '</b> à découvrir</span></p>' +
+    '<p class="note">Une phrase devient solide quand tu l\'as réussie trois jours différents. Elle revient ensuite de plus en plus rarement. Touche une phrase pour voir sa traduction.</p></header>';
+  Object.keys(groups).forEach(sit => {
+    h += '<section class="stack"><h2>' + esc(sit) + '</h2><ul class="plist">' + groups[sit].map(id => { const p = P(id), s = statusOf(id);
+      return '<li><button class="play" type="button" data-act="say" data-t="' + esc(p.en) + '" aria-label="Écouter">' + ICON_PLAY + '</button><div class="frbox" data-act="fr-row" role="button" tabindex="0"><span class="en">' + esc(p.en) + '</span><span class="fr" hidden>' + esc(p.fr) + '</span></div><span class="chip ' + s + '">' + LABEL[s] + '</span></li>'; }).join('') + '</ul></section>';
+  });
+  h += '<section class="set"><h2>Réglages</h2>' +
+    '<label class="field"><span class="lbl">Ton prénom</span><input id="set-name" type="text" autocomplete="off" value="' + esc(S.name) + '"></label>' +
+    '<label class="field"><span class="lbl">Ton entreprise</span><input id="set-company" type="text" autocomplete="off" value="' + esc(S.company) + '"></label>' +
+    '<div class="field"><span class="lbl">Vitesse de l\'anglais</span>' + seg('rate', SPEEDS, 'Vitesse de l\'anglais') + '</div>' +
+    micField() + voiceField(true) +
+    '<p class="note">Ta progression est enregistrée dans ce navigateur, sur cet appareil.</p>' +
+    '<div class="row" id="reset-row"><button class="link" type="button" data-act="reset-ask">Tout remettre à zéro</button></div></section>';
+  main.innerHTML = h;
+}
+function render() { ({ home: renderHome, car: renderCar, house: renderHouse, me: renderMe })[view](); refreshSegs(); }
+function go(v) {
+  view = v; stopEar(); stopSpeech();
+  if (v === 'house' && (H.i === 0 || H.i >= H.queue.length || H.day !== today())) H.queue = [];
+  document.querySelectorAll('.tab').forEach(t => { if (t.dataset.v === v) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
+  render();
+  try { window.scrollTo(0, 0); } catch (e) {}
+}
+let toastTimer = 0;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3200); }
+
+/* ------------------------------------------------------------------ actions */
+function toggleFr(box, btn) {
+  const el = box ? box.querySelector('.fr') : null;
+  if (!el) return;
+  el.hidden = !el.hidden;
+  if (btn) btn.setAttribute('aria-expanded', String(!el.hidden));
+}
+const ACT = {
+  go: b => go(b.dataset.v),
+  say: b => sayNow(b.dataset.t, false),
+  set: b => { S[b.dataset.k] = Number(b.dataset.val); save(); refreshSegs(); },
+  engine: b => { S.engine = b.dataset.val; save(); refreshVoiceUI(); },
+  ear: b => { S.ear = b.dataset.val; save(); refreshMicUI(); if (view === 'house') renderHouse(), refreshSegs(); },
+  'mic-allow': () => { earPermission().then(() => { refreshMicUI(); if (EAR.granted) toast('Micro prêt.'); }); },
+  'voice-help': () => { const h = $('#voice-help'); if (h) h.hidden = !h.hidden; },
+  fr: b => { toggleFr(b.closest('.frbox'), b); if (view === 'house' && H.tab === 'train' && b.closest('.card')) H.fr = b.getAttribute('aria-expanded') === 'true'; },
+  'fr-row': b => toggleFr(b, null),
+  'lv-fr': () => { R.frTap = !R.frTap; if (R.item && R.item.steps[R.j]) paintLive(R.item.steps[R.j], $('#live').classList.contains('ear')); },
+  'car-start': () => { if (earUsable() && !EAR.granted) earPermission().then(() => carStart()); else carStart(); },
+  'car-pause': () => carPause(),
+  'car-lost': () => carLost(),
+  'car-stop': () => finishCar(),
+  'car-close': () => { $('#live').hidden = true; go('car'); },
+  'car-fb': b => carFeedback(b.dataset.val),
+  'house-tab': b => { H.tab = b.dataset.val; stopEar(); stopSpeech(); renderHouse(); refreshSegs(); },
+  'tr-ok': () => trainNext(true),
+  'tr-no': () => trainNext(false),
+  'tr-mic': () => trainMic(),
+  'tr-more': () => { buildQueue(); renderTrain(); if (H.queue.length && cardKind(H.queue[0], 0) === 'new') sayNow(P(H.queue[0]).en); },
+  'tr-show': () => { H.shown = true; renderTrain(); sayNow(P(H.queue[H.i]).en); },
+  'tr-lost': () => {
+    const p = P(H.queue[H.i]);
+    H.lv = Math.min(H.lv + 1, 2);
+    if (H.lv >= 2 && H.kind === 'recall') H.shown = true;
+    renderTrain();
+    sayNow(H.lv === 1 ? p.short : p.en, true);
+  },
+  'tr-word': b => {
+    const o = H.ord, k = Number(b.dataset.k), x = o.left[k];
+    if (x && x.w === o.words[o.built.length].w) {
+      o.left.splice(k, 1); o.built.push(x); renderTrain();
+      if (!o.left.length) sayNow(P(H.queue[H.i]).en);
+    } else { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }
+  },
+  'chat-start': () => chatStart(),
+  'chat-mic': () => chatMic(),
+  'chat-sug': b => { const last = S.chat[S.chat.length - 1], s = last && last.sug && last.sug[Number(b.dataset.k)]; if (!s || C.busy) return; stopEar(); sayNow(s.en); chatSend(s.en, s.next); },
+  'chat-fr': b => { const m = S.chat[Number(b.dataset.i)]; if (!m) return; m.showFr = !(m.lv >= 2 || m.showFr); if (m.lv >= 2 && !m.showFr) m.lv = 1; renderChat(); },
+  'chat-lost': () => {
+    let m = null;
+    for (let i = S.chat.length - 1; i >= 0; i--) if (S.chat[i].r === 'c') { m = S.chat[i]; break; }
+    if (!m) return;
+    m.lv = Math.min((m.lv || 0) + 1, 2);
+    renderChat();
+    sayNow(m.simple, true);
+  },
+  'reset-ask': () => { $('#reset-row').innerHTML = '<span>Effacer toute ta progression ?</span><button class="btn sm turn" type="button" data-act="reset-yes">Oui, effacer</button><button class="btn sm ghost" type="button" data-act="reset-no">Annuler</button>'; },
+  'reset-no': () => renderMe(),
+  'reset-yes': () => { S.p = {}; S.custom = []; S.chat = []; S.last = null; S.reps = DEF.reps; H.queue = []; C.script = null; save(); render(); toast('Progression effacée.'); }
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest ? e.target.closest('[data-act]') : null;
+  if (!b) return;
+  unlockAudio();
+  if (ACT[b.dataset.act]) ACT[b.dataset.act](b);
+});
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.act === 'fr-row') { e.preventDefault(); toggleFr(e.target, null); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'set-name') { S.name = str(t.value) || DEF.name; save(); }
+  else if (t.id === 'set-company') { S.company = str(t.value) || DEF.company; save(); }
+  else if (t.id === 'set-voice') { S.voice = t.value; loadVoices(); save(); }
+});
+
+/* --------------------------------------------------------------------- boot */
+loadLocal();
+if (TTS.ok) {
+  loadVoices();
+  try { window.speechSynthesis.onvoiceschanged = () => { loadVoices(); if (!R.running && document.activeElement && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT') refreshVoiceUI(); }; } catch (e) {}
+}
+if (EAR.ok && navigator.permissions && navigator.permissions.query) {
+  try { navigator.permissions.query({ name: 'microphone' }).then(p => { const apply = () => { EAR.granted = p.state === 'granted'; EAR.denied = p.state === 'denied'; if (!R.running) refreshMicUI(); }; apply(); p.onchange = apply; }).catch(() => {}); } catch (e) {}
+}
+const start = (location.hash || '').slice(1);
+go(['home', 'car', 'house', 'me'].indexOf(start) >= 0 ? start : 'home');
+initAudio();
+window.__mca = { judge, score, words };
+})();
+</script>
+</body>
+</html>
