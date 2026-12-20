@@ -487,12 +487,18 @@ function save() { S.saved = Date.now(); try { localStorage.setItem(KEY, JSON.str
 /* -------------------------------------------------------------------- voice */
 // Two engines: the built-in colleague (pre-recorded clips of every fixed English line, at a normal
 // and a slow pace) and the device's own voices (French, and any English line not recorded).
-const AUD = { ok: false, clips: null, el: null, cur: null, seq: 0, unlocked: false, ctx: null };
+const AUD = { ok: false, clips: null, files: null, buf: {}, load: {}, cur: null, seq: 0, unlocked: false, ctx: null, keep: null };
+function getCtx() {
+  if (AUD.ctx) return AUD.ctx;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  try { AUD.ctx = new AC({ sampleRate: 22050 }); } catch (e) { try { AUD.ctx = new AC(); } catch (e2) { return null; } }
+  return AUD.ctx;
+}
 // Short tone that tells you the microphone is open (and a higher one when you were understood).
 function beep(kind) {
   try {
-    if (!AUD.ctx) AUD.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const c = AUD.ctx;
+    const c = getCtx(); if (!c) return;
     if (c.state === 'suspended') c.resume();
     const o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
     o.type = 'sine'; o.frequency.value = kind === 'ok' ? 1175 : 880;
@@ -509,45 +515,64 @@ async function initAudio() {
     if (!r.ok) return;
     const j = await r.json();
     if (!j || !j.clips || !j.files) return;
-    AUD.clips = j.clips;
-    AUD.el = {};
-    ['n', 's'].forEach(k => { const a = new Audio(j.files[k]); a.preload = 'auto'; AUD.el[k] = a; });
+    AUD.clips = j.clips; AUD.files = j.files;
     AUD.ok = true;
+    loadSprite(S.rate >= 0.85 ? 'n' : 's');
     if (!R.running) refreshVoiceUI();
   } catch (e) {}
+}
+// Decodes one sprite (normal or slow pace) once; later calls reuse the same promise.
+function loadSprite(key) {
+  if (AUD.buf[key]) return Promise.resolve(AUD.buf[key]);
+  if (AUD.load[key]) return AUD.load[key];
+  const ctx = getCtx();
+  if (!ctx || !AUD.files) return Promise.resolve(null);
+  AUD.load[key] = fetch(AUD.files[key]).then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
+    .then(ab => new Promise((res, rej) => { try { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); } }))
+    .then(buf => { AUD.buf[key] = buf; return buf; })
+    .catch(() => { AUD.load[key] = null; return null; });
+  return AUD.load[key];
 }
 const builtIn = () => AUD.ok && S.engine !== 'device';
 function unlockAudio() {
   if (AUD.unlocked) return;
   AUD.unlocked = true;
-  try { if (!AUD.ctx) AUD.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (AUD.ctx.state === 'suspended') AUD.ctx.resume(); } catch (e) {}
-  if (AUD.ok) Object.keys(AUD.el).forEach(k => { const el = AUD.el[k]; try { const p = el.play(); el.pause(); if (p && p.catch) p.catch(() => {}); } catch (e) {} });
+  try { const c = getCtx(); if (c && c.state === 'suspended') c.resume(); } catch (e) {}
+  // iOS mutes WebAudio when the ring switch is on silent, unless a media element is playing: keep a silent one looping.
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent || '')) {
+    try { AUD.keep = new Audio('data:audio/wav;base64,UklGRvQHAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YdAHAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=='); AUD.keep.loop = true; AUD.keep.volume = 0.01; const p = AUD.keep.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  }
   if (TTS.ok) try { const u = new window.SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) {}
 }
+// Plays one clip as an exact slice of the decoded sprite. Nothing is paused or seeked, so the
+// tail of a clip is never flushed out of the output buffer, whatever the speaker's latency.
 function playClip(text, rate, done) {
-  const c = AUD.clips[text], key = rate >= 0.85 ? 'n' : 's', pr = rate < 0.6 ? 0.78 : 1, seg = c[key], el = AUD.el[key], other = AUD.el[key === 'n' ? 's' : 'n'];
-  try { other.pause(); } catch (e) {}
-  const id = ++AUD.seq, endAt = seg[0] + seg[1] + 0.16;
-  let fin = false, wd = 0, poll = 0;
-  const end = () => { if (fin) return; fin = true; clearTimeout(wd); clearInterval(poll); try { el.pause(); } catch (e) {} if (AUD.cur && AUD.cur.id === id) AUD.cur = null; if (done) done(); };
-  AUD.cur = { id, kill: () => { fin = true; clearTimeout(wd); clearInterval(poll); try { el.pause(); } catch (e) {} } };
-  const start = () => {
+  const c = AUD.clips[text], key = rate >= 0.85 ? 'n' : 's', pr = rate < 0.6 ? 0.78 : 1, seg = c[key];
+  const id = ++AUD.seq;
+  let fin = false, src = null, t = 0;
+  const end = () => { if (fin) return; fin = true; clearTimeout(t); if (AUD.cur && AUD.cur.id === id) AUD.cur = null; if (done) done(); };
+  const fallback = () => { if (fin) return; fin = true; clearTimeout(t); if (AUD.cur && AUD.cur.id === id) AUD.cur = null; speakTTS(text, 'en', rate, done); };
+  AUD.cur = { id, kill: () => { fin = true; clearTimeout(t); try { if (src) src.stop(); } catch (e) {} } };
+  const ctx = getCtx();
+  if (!ctx) return fallback();
+  if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+  if (!AUD.buf[key] && R.running) { const hd = $('#lv-heard'); if (hd && !hd.textContent) hd.textContent = 'Chargement de la voix…'; }
+  t = setTimeout(fallback, 12000);   // sprite still not decoded after 12 s: use the device voice for this line
+  loadSprite(key).then(buf => {
     if (fin) return;
+    clearTimeout(t);
+    if (!buf || ctx.state !== 'running') return fallback();
+    if (R.running) { const hd = $('#lv-heard'); if (hd && hd.textContent === 'Chargement de la voix…') hd.textContent = ''; }
     try {
-      el.playbackRate = pr; el.currentTime = seg[0];
-      const p = el.play();
-      if (p && p.catch) p.catch(() => { if (fin) return; fin = true; clearTimeout(wd); clearInterval(poll); if (AUD.cur && AUD.cur.id === id) AUD.cur = null; speakTTS(text, 'en', rate, done); });
-    } catch (e) { fin = true; speakTTS(text, 'en', rate, done); return; }
-    poll = setInterval(() => { if (fin) return; if (el.ended || el.currentTime >= endAt) end(); }, 40);
-    wd = setTimeout(end, (seg[1] + 0.16) * 1000 / pr + 1500);   // safety net only
-  };
-  if (el.readyState >= 1) start();
-  else {
-    const onmeta = () => { el.removeEventListener('loadedmetadata', onmeta); clearTimeout(t); start(); };
-    const t = setTimeout(() => { el.removeEventListener('loadedmetadata', onmeta); if (!fin) { fin = true; if (AUD.cur && AUD.cur.id === id) AUD.cur = null; speakTTS(text, 'en', rate, done); } }, 8000);
-    el.addEventListener('loadedmetadata', onmeta);
-    try { el.load(); } catch (e) {}
-  }
+      src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = pr;
+      src.connect(ctx.destination);
+      const off = Math.max(0, seg[0] - 0.02), dur = Math.min(seg[1] + 0.12, buf.duration - off);
+      const lat = Math.min(1, (ctx.outputLatency || ctx.baseLatency || 0) + 0.06);
+      src.onended = () => { if (!fin) t = setTimeout(end, lat * 1000); };
+      src.start(0, off, dur);
+      t = setTimeout(end, (dur / pr + lat) * 1000 + 1500);   // safety net only
+    } catch (e) { fallback(); }
+  });
 }
 
 const TTS = { ok: 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function', en: null, fr: null, enList: [], cur: null, lastCancel: 0 };
@@ -1184,7 +1209,7 @@ function voiceHelp() {
     other: ['Installe une voix anglaise de meilleure qualité dans les réglages de synthèse vocale de ton appareil, puis recharge cette page et choisis-la dans Réglages, plus bas.']
   }[PLAT];
   return '<div class="help"><h3>Pour une voix plus naturelle</h3>' +
-    (AUD.ok ? '<p class="note">Les phrases du cours sont dites par la voix intégrée du collègue. La voix de ton appareil sert pour le français. Voici comment l\'améliorer.</p>' : '<p class="note">La page lit avec les voix de ton appareil. Voici comment en obtenir de meilleures.</p>') +
+    (AUD.ok ? '<p class="note">Les phrases du cours sont dites par la voix intégrée du collègue, chargée une fois au démarrage. La voix de ton appareil sert pour le français. Voici comment l\'améliorer.</p>' : '<p class="note">La page lit avec les voix de ton appareil. Voici comment en obtenir de meilleures.</p>') +
     '<ol>' + steps.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol></div>';
 }
 function micField() {
@@ -1303,7 +1328,7 @@ function toggleFr(box, btn) {
 const ACT = {
   go: b => go(b.dataset.v),
   say: b => sayNow(b.dataset.t, false),
-  set: b => { S[b.dataset.k] = Number(b.dataset.val); save(); refreshSegs(); },
+  set: b => { S[b.dataset.k] = Number(b.dataset.val); save(); refreshSegs(); if (b.dataset.k === 'rate' && AUD.ok) loadSprite(S.rate >= 0.85 ? 'n' : 's'); },
   engine: b => { S.engine = b.dataset.val; save(); refreshVoiceUI(); },
   ear: b => { S.ear = b.dataset.val; save(); refreshMicUI(); if (view === 'house') renderHouse(), refreshSegs(); },
   'mic-allow': () => { earPermission().then(() => { refreshMicUI(); if (EAR.granted) toast('Micro prêt.'); }); },
