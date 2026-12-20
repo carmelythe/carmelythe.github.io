@@ -487,7 +487,22 @@ function save() { S.saved = Date.now(); try { localStorage.setItem(KEY, JSON.str
 /* -------------------------------------------------------------------- voice */
 // Two engines: the built-in colleague (pre-recorded clips of every fixed English line, at a normal
 // and a slow pace) and the device's own voices (French, and any English line not recorded).
-const AUD = { ok: false, clips: null, el: null, cur: null, seq: 0, unlocked: false };
+const AUD = { ok: false, clips: null, el: null, cur: null, seq: 0, unlocked: false, ctx: null };
+// Short tone that tells you the microphone is open (and a higher one when you were understood).
+function beep(kind) {
+  try {
+    if (!AUD.ctx) AUD.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const c = AUD.ctx;
+    if (c.state === 'suspended') c.resume();
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
+    o.type = 'sine'; o.frequency.value = kind === 'ok' ? 1175 : 880;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (kind === 'ok' ? 0.14 : 0.2));
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + 0.22);
+  } catch (e) {}
+}
 async function initAudio() {
   try {
     const r = await fetch('voice/index.json');
@@ -505,24 +520,26 @@ const builtIn = () => AUD.ok && S.engine !== 'device';
 function unlockAudio() {
   if (AUD.unlocked) return;
   AUD.unlocked = true;
+  try { if (!AUD.ctx) AUD.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (AUD.ctx.state === 'suspended') AUD.ctx.resume(); } catch (e) {}
   if (AUD.ok) Object.keys(AUD.el).forEach(k => { const el = AUD.el[k]; try { const p = el.play(); el.pause(); if (p && p.catch) p.catch(() => {}); } catch (e) {} });
   if (TTS.ok) try { const u = new window.SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch (e) {}
 }
 function playClip(text, rate, done) {
   const c = AUD.clips[text], key = rate >= 0.85 ? 'n' : 's', pr = rate < 0.6 ? 0.78 : 1, seg = c[key], el = AUD.el[key], other = AUD.el[key === 'n' ? 's' : 'n'];
   try { other.pause(); } catch (e) {}
-  const id = ++AUD.seq;
-  let fin = false, wd = 0;
-  const end = () => { if (fin) return; fin = true; clearTimeout(wd); try { el.pause(); } catch (e) {} if (AUD.cur && AUD.cur.id === id) AUD.cur = null; if (done) done(); };
-  AUD.cur = { id, kill: () => { fin = true; clearTimeout(wd); try { el.pause(); } catch (e) {} } };
+  const id = ++AUD.seq, endAt = seg[0] + seg[1] + 0.16;
+  let fin = false, wd = 0, poll = 0;
+  const end = () => { if (fin) return; fin = true; clearTimeout(wd); clearInterval(poll); try { el.pause(); } catch (e) {} if (AUD.cur && AUD.cur.id === id) AUD.cur = null; if (done) done(); };
+  AUD.cur = { id, kill: () => { fin = true; clearTimeout(wd); clearInterval(poll); try { el.pause(); } catch (e) {} } };
   const start = () => {
     if (fin) return;
     try {
       el.playbackRate = pr; el.currentTime = seg[0];
       const p = el.play();
-      if (p && p.catch) p.catch(() => { if (fin) return; fin = true; clearTimeout(wd); if (AUD.cur && AUD.cur.id === id) AUD.cur = null; speakTTS(text, 'en', rate, done); });
+      if (p && p.catch) p.catch(() => { if (fin) return; fin = true; clearTimeout(wd); clearInterval(poll); if (AUD.cur && AUD.cur.id === id) AUD.cur = null; speakTTS(text, 'en', rate, done); });
     } catch (e) { fin = true; speakTTS(text, 'en', rate, done); return; }
-    wd = setTimeout(end, seg[1] * 1000 / pr + 120);
+    poll = setInterval(() => { if (fin) return; if (el.ended || el.currentTime >= endAt) end(); }, 40);
+    wd = setTimeout(end, (seg[1] + 0.16) * 1000 / pr + 1500);   // safety net only
   };
   if (el.readyState >= 1) start();
   else {
@@ -584,8 +601,9 @@ function sayNow(text, slow) { stopEar(); stopSpeech(); speak(text, 'en', slow ? 
 // The browser's own speech recognition: the colleague hears you, and decides between
 // "understood" (move on) and "not yet" (one model, one more try, then move on anyway).
 const SRC = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-const EAR = { ok: !!SRC, denied: false, granted: false, cur: null };
-const earUsable = () => EAR.ok && !EAR.denied && S.ear !== 'off';
+const EAR = { ok: !!SRC, denied: false, granted: false, cur: null, broken: false, fails: 0 };
+const earUsable = () => EAR.ok && !EAR.denied && !EAR.broken && S.ear !== 'off';
+const EAR_BAD = ['network', 'audio-capture', 'not-allowed', 'service-not-allowed', 'unsupported', 'start-failed'];
 async function earPermission() {
   if (!EAR.ok) return false;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { EAR.granted = true; return true; }
@@ -596,28 +614,44 @@ function stopEar() { if (EAR.cur) { EAR.cur.stop(); EAR.cur = null; } }
 function listen(o) {
   o = o || {};
   return new Promise(resolve => {
-    let rec;
-    try { rec = new SRC(); } catch (e) { return resolve({ heard: [], spoke: false, err: 'unsupported' }); }
-    rec.lang = 'en-US'; rec.interimResults = true; rec.maxAlternatives = 3; rec.continuous = false;
-    let finals = [], interim = '', spoke = false, done = false, tQuiet = 0, tTotal = 0;
-    const finish = err => { if (done) return; done = true; clearTimeout(tQuiet); clearTimeout(tTotal); if (EAR.cur === h) EAR.cur = null; const heard = finals.length ? finals : (interim ? [interim] : []); resolve({ heard, spoke: spoke || heard.length > 0, err }); };
-    const h = { stop: () => { try { rec.abort(); } catch (e) {} finish('stopped'); } };
+    const t0 = Date.now(), quiet = o.quiet || 6000, total = o.total || 20000;
+    let rec = null, finals = [], interim = '', spoke = false, done = false, ready = false, restarts = 0, tQuiet = 0, tTotal = 0, err = '';
+    const finish = e => { if (done) return; done = true; clearTimeout(tQuiet); clearTimeout(tTotal); if (EAR.cur === h) EAR.cur = null; const heard = finals.length ? finals : (interim ? [interim] : []); resolve({ heard, spoke: spoke || heard.length > 0, err: e || err, ready }); };
+    const h = { stop: () => { try { if (rec) rec.abort(); } catch (e) {} finish('stopped'); } };
     stopEar();
     EAR.cur = h;
-    rec.onresult = ev => {
-      spoke = true; clearTimeout(tQuiet);
-      const fin = []; let inter = '';
-      for (let i = 0; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) { for (let k = 0; k < r.length; k++) if (r[k] && r[k].transcript) fin.push(r[k].transcript); } else if (r[0]) inter += r[0].transcript + ' '; }
-      if (fin.length) { finals = fin; EAR.granted = true; try { rec.stop(); } catch (e) {} finish(); }
-      else { interim = inter.trim(); if (o.onInterim) o.onInterim(interim); }
+    const onReady = () => { if (ready) return; ready = true; if (o.onReady) o.onReady(); };
+    const spin = () => {
+      try { rec = new SRC(); } catch (e) { return finish('unsupported'); }
+      const me = rec;
+      me.lang = 'en-US'; me.interimResults = true; me.maxAlternatives = 3; me.continuous = false;
+      me.onstart = onReady;
+      me.onaudiostart = () => { EAR.granted = true; onReady(); };
+      me.onresult = ev => {
+        spoke = true; clearTimeout(tQuiet);
+        const fin = []; let inter = '';
+        for (let i = 0; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) { for (let k = 0; k < r.length; k++) if (r[k] && r[k].transcript) fin.push(r[k].transcript); } else if (r[0]) inter += r[0].transcript + ' '; }
+        if (fin.length) { finals = fin; EAR.granted = true; try { me.stop(); } catch (e) {} finish(); }
+        else { interim = inter.trim(); if (o.onInterim) o.onInterim(interim); }
+      };
+      me.onspeechstart = () => { spoke = true; clearTimeout(tQuiet); };
+      me.onerror = ev => {
+        const c = ev && ev.error;
+        if (c === 'not-allowed' || c === 'service-not-allowed') { EAR.denied = true; return finish(c); }
+        if (c === 'aborted') return finish();
+        if (c === 'no-speech') {
+          // Chrome gives up after ~5 s of silence; start again while the answer window is still open.
+          if (!spoke && restarts < 2 && Date.now() - t0 < quiet - 1500) { restarts++; me.onend = null; setTimeout(() => { if (!done) spin(); }, 60); return; }
+          return finish();
+        }
+        err = c || 'error';
+      };
+      me.onend = () => finish();
+      try { me.start(); } catch (e) { finish('start-failed'); }
     };
-    rec.onspeechstart = () => { spoke = true; clearTimeout(tQuiet); };
-    rec.onaudiostart = () => { EAR.granted = true; };
-    rec.onerror = ev => { const c = ev && ev.error; if (c === 'not-allowed' || c === 'service-not-allowed') EAR.denied = true; if (c === 'no-speech' || c === 'aborted') return finish(); finish(c || 'error'); };
-    rec.onend = () => finish();
-    try { rec.start(); } catch (e) { return finish('start-failed'); }
-    tQuiet = setTimeout(() => { try { rec.stop(); } catch (e) {} setTimeout(() => finish(), 700); }, o.quiet || 6000);
-    tTotal = setTimeout(() => { try { rec.abort(); } catch (e) {} finish(); }, o.total || 20000);
+    spin();
+    tQuiet = setTimeout(() => { try { if (rec) rec.stop(); } catch (e) {} setTimeout(() => finish(), 900); }, quiet);
+    tTotal = setTimeout(() => { try { if (rec) rec.abort(); } catch (e) {} finish(); }, total);
   });
 }
 // Did he say the expected phrase? Lenient on purpose: content words, fuzzy spelling, contractions.
@@ -809,7 +843,7 @@ function nextItem() {
 }
 function introItem(hasReview) {
   const h = new Date().getHours(), hello = fill(h < 12 ? pick(['Good morning {name}.', 'Hello {name}.', 'Hi {name}, nice to see you.']) : pick(['Hello {name}.', 'Hi {name}, nice to see you.', 'Hello again, {name}.']));
-  const earTxt = earUsable() ? ' Je t\'écoute : réponds à voix haute, et si tu ne dis rien, je donne la réponse.' : ' Pendant les pauses, réponds à voix haute, ou écoute simplement.';
+  const earTxt = earUsable() ? ' Après le bip, réponds à voix haute. Si tu ne dis rien, je donne la réponse.' : ' Pendant les pauses, réponds à voix haute, ou écoute simplement.';
   return { kind: 'intro', steps: [
     say('en', hello, { label: 'Ton collègue', en: hello, fr: '' }),
     say('fr', "C'est parti pour " + S.dur + ' minutes.' + earTxt + (hasReview ? ' On commence par ce que tu connais.' : ''), { label: 'Bienvenue', en: hello, fr: "C'est parti pour " + S.dur + ' minutes.' }),
@@ -823,12 +857,13 @@ function outroItem() {
 }
 function tick() { if (R.stepStart) { R.elapsed += Math.min(60000, Date.now() - R.stepStart); R.stepStart = 0; } }
 function paintLive(st, earing) {
+  const live = $('#live');
+  if (st.keep) { live.classList.remove('turn', 'ear'); return; }
   $('#lv-label').textContent = (earing ? 'À toi, je t\'écoute' : st.label) || '';
   $('#lv-en').textContent = st.en || '';
   const fr = $('#lv-fr');
   fr.textContent = st.fr || '';
   fr.classList.toggle('off', !(st.frOn || R.frTap) || !st.fr);
-  const live = $('#live');
   live.classList.toggle('turn', !!st.turn);
   live.classList.toggle('ear', !!earing);
   if (!earing && st.t !== 'ear') { const hd = $('#lv-heard'); if (!hd.classList.contains('ok') || st.t === 'say' && st.lang === 'fr') { hd.textContent = ''; hd.classList.remove('ok'); } }
@@ -843,7 +878,7 @@ function runStep() {
     if (R.item.a) { R.item.a.count++; R.lastId = R.item.a.id; }
     R.lost = 0; R.j = 0; R.frTap = false;
     if (R.outro) R.item = null;
-    else { R.item = nextItem(); if (!R.item) { R.outro = true; R.item = outroItem(); } }
+    else { R.item = nextItem(); if (!R.item) { R.outro = true; R.item = outroItem(); } else R.item.steps.unshift(wait(1100 + 400 * S.pause, { keep: true })); }
   }
   if (!R.item) return finishCar();
   const st = R.item.steps[R.j], gen = ++R.gen;
@@ -851,27 +886,39 @@ function runStep() {
   const next = () => { if (gen !== R.gen) return; tick(); R.j++; runStep(); };
   if (st.t === 'ear') {
     if (!earUsable()) { R.item.steps.splice(R.j + 1, 0, ...st.fallback()); return next(); }
-    paintLive(st, true);
+    paintLive(Object.assign({}, st, { label: 'Un instant', turn: false }), false);
     const hd = $('#lv-heard'); hd.textContent = ''; hd.classList.remove('ok');
     const quiet = 3500 * S.pause + 1500, total = Math.min(26000, quiet + 10000);
-    setTimeout(() => {
+    const vis = { label: st.label, en: st.en, fr: st.fr, frOn: st.frOn };
+    listen({ quiet, total,
+      onReady: () => { if (gen !== R.gen) return; beep('go'); paintLive(st, true); },
+      onInterim: t => { if (gen === R.gen) hd.textContent = t; } }).then(res => {
       if (gen !== R.gen) return;
-      listen({ quiet, total, onInterim: t => { if (gen === R.gen) hd.textContent = t; } }).then(res => {
-        if (gen !== R.gen) return;
+      let branch;
+      if (EAR_BAD.indexOf(res.err) >= 0) {
+        EAR.fails++;
+        hd.textContent = res.err === 'network' ? 'Pas de réseau pour l\'écoute.' : 'Micro indisponible.';
+        branch = st.fallback();
+        if (EAR.fails >= 2) { EAR.broken = true; branch.unshift(say('fr', 'Je ne t\'entends plus. On continue sans micro.', vis)); }
+      } else if (res.spoke && !res.heard.length && !st.retried) {
+        EAR.fails = 0;
+        branch = [say('fr', pick(['Je n\'ai pas bien entendu. Encore une fois ?', 'Pardon, redis-la ?', 'Plus fort, s\'il te plaît. Encore une fois.']), vis), Object.assign({}, st, { retried: true })];
+      } else {
+        EAR.fails = 0;
         const j = res.heard.length ? judge(res.heard, st.expect) : { ok: false, score: 0, idx: -1, heard: '' };
         if (res.heard.length) R.heard++;
-        if (j.ok) { hd.textContent = 'Compris !'; hd.classList.add('ok'); }
+        if (j.ok) { hd.textContent = 'Compris !'; hd.classList.add('ok'); beep('ok'); }
         else hd.textContent = res.heard.length ? 'Pas sûr. Écoute :' : '';
-        const branch = st.after(j, res) || [];
-        R.item.steps.splice(R.j + 1, 0, ...branch);
-        tick(); R.j++; runStep();
-      });
-    }, 250);
+        branch = (j.ok ? [wait(650, Object.assign({ keep: true }, vis))] : []).concat(st.after(j, res) || []);
+      }
+      R.item.steps.splice(R.j + 1, 0, ...branch);
+      tick(); R.j++; runStep();
+    });
     return;
   }
   paintLive(st, false);
-  if (st.t === 'say') speak(st.text, st.lang, st.lang === 'fr' ? 1 : st.slow ? slowRate() : st.fast ? 1.15 : S.rate, next, st.pitch);
-  else { const bar = $('#lv-heard'); if (st.turn) { bar.textContent = ''; } R.timer = setTimeout(next, st.ms); }
+  if (st.t === 'say') speak(st.text, st.lang, st.lang === 'fr' ? 1 : st.slow ? slowRate() : st.fast ? 1.15 : S.rate, () => { if (gen !== R.gen) return; R.timer = setTimeout(next, 380); }, st.pitch);
+  else { if (st.turn) $('#lv-heard').textContent = ''; R.timer = setTimeout(next, st.ms); }
 }
 function haltStep() { R.gen++; tick(); stopEar(); stopSpeech(); clearTimeout(R.timer); }
 function paintPause() {
@@ -883,9 +930,10 @@ function carStart() {
   const due = dueIds(), fresh = newIds();
   let pool = due.map(id => ({ id, review: true })).concat(fresh.map(id => ({ id, review: false })));
   if (!pool.length) pool = ids().filter(id => S.p[id]).sort((a, b) => (S.p[a].last < S.p[b].last ? -1 : 1)).slice(0, 12).map(id => ({ id, review: true }));
+  EAR.fails = 0; EAR.broken = false;
   Object.assign(R, { running: true, paused: false, item: introItem(due.length > 0), j: 0, lost: 0, lostIds: {}, hits: {}, miss: {}, active: [], pool, lastId: null, elapsed: 0, target: S.dur * 60000, stepStart: 0, outro: false, scene: false, frTap: false, heard: 0 });
   $('#lv-mid').hidden = false; $('#lv-bot').hidden = false; $('#lv-end').hidden = true;
-  $('#lv-sub').textContent = earUsable() ? 'Réponds à voix haute, je t\'écoute. Si tu ne dis rien, je donne la réponse.' : 'Réponds à voix haute, ou écoute simplement. La suite arrive toute seule.';
+  $('#lv-sub').textContent = earUsable() ? 'Le bip veut dire que le micro est ouvert. Réponds à voix haute ; si tu ne dis rien, je donne la réponse.' : 'Réponds à voix haute, ou écoute simplement. La suite arrive toute seule.';
   $('#live').hidden = false;
   paintPause(); refreshSegs(); lockScreen();
   runStep();
@@ -973,7 +1021,8 @@ function micBlock() {
   if (H.ear === 'ok') return '<div class="verdict ok">Compris !</div>';
   let h = '';
   if (H.ear === 'no') h = '<div class="verdict no"><span>Pas encore compris. <span class="heard">J\'ai entendu : « ' + esc(H.heard) + ' »</span></span></div>';
-  if (H.ear === 'silent') h = '<div class="verdict no">Je n\'ai rien entendu. Parle un peu plus fort, près du micro.</div>';
+  if (H.ear === 'silent') h = '<div class="verdict no">Je n\'ai rien entendu. Attends le bip, puis parle près du micro.</div>';
+  if (H.ear === 'unclear') h = '<div class="verdict no">Je t\'ai entendu, mais les mots ne sont pas passés. Réessaie, un peu plus fort.</div>';
   return h + '<button class="btn" type="button" data-act="tr-mic">' + ICON_MIC + (H.ear ? 'Réessayer au micro' : 'Dis-la au micro') + '</button>';
 }
 function renderTrain() {
@@ -1028,11 +1077,12 @@ async function trainMic() {
   if (!EAR.granted) { const okp = await earPermission(); if (!okp) { renderTrain(); return; } }
   stopSpeech();
   H.ear = 'listening'; H.heard = ''; renderTrain();
-  const res = await listen({ quiet: 7000, total: 16000, onInterim: t => { const el = $('#heard'); if (el) el.textContent = t; } });
+  const res = await listen({ quiet: 7000, total: 16000, onReady: () => beep('go'), onInterim: t => { const el = $('#heard'); if (el) el.textContent = t; } });
   if (H.ear !== 'listening') return;
   const j = res.heard.length ? judge(res.heard, [p.en, p.short]) : { ok: false };
   H.heard = res.heard[0] || '';
-  H.ear = j.ok ? 'ok' : (res.heard.length ? 'no' : 'silent');
+  H.ear = j.ok ? 'ok' : (res.heard.length ? 'no' : (res.spoke ? 'unclear' : 'silent'));
+  if (j.ok) beep('ok');
   if (!j.ok && H.kind === 'recall') H.shown = true;
   renderTrain();
   if (j.ok) { speak(pick(V.react), 'en', S.rate); const i = H.i; setTimeout(() => { if (H.ear === 'ok' && H.i === i) trainNext(true); }, 1300); }
@@ -1069,11 +1119,11 @@ async function chatMic() {
   if (!EAR.granted) { const okp = await earPermission(); if (!okp) { renderChat(); return; } }
   stopSpeech();
   C.ear = 'listening'; C.heard = ''; renderChat();
-  const res = await listen({ quiet: 7000, total: 16000, onInterim: t => { const el = $('#heard'); if (el) el.textContent = t; } });
+  const res = await listen({ quiet: 7000, total: 16000, onReady: () => beep('go'), onInterim: t => { const el = $('#heard'); if (el) el.textContent = t; } });
   if (C.ear !== 'listening') return;
   const j = res.heard.length ? judge(res.heard, last.sug.map(s => s.en)) : { ok: false };
-  if (j.ok) { const s = last.sug[j.idx]; C.ear = ''; speak(pick(V.react), 'en', S.rate, () => { if (onChat()) chatSend(s.en, s.next); }); if (!TTS.ok && !AUD.ok) chatSend(s.en, s.next); }
-  else { C.heard = res.heard[0] || ''; C.ear = res.heard.length ? 'no' : 'silent'; renderChat(); }
+  if (j.ok) { const s = last.sug[j.idx]; C.ear = ''; beep('ok'); setTimeout(() => speak(pick(V.react), 'en', S.rate, () => { if (onChat()) chatSend(s.en, s.next); }), 500); if (!TTS.ok && !AUD.ok) chatSend(s.en, s.next); }
+  else { C.heard = res.heard[0] || ''; C.ear = res.heard.length ? 'no' : (res.spoke ? 'unclear' : 'silent'); renderChat(); }
 }
 function renderChat() {
   const box = $('#house-body');
@@ -1106,7 +1156,8 @@ function renderChat() {
       if (C.ear === 'listening') h += '<div class="verdict wait listening"><span class="mic"></span><span>Je t\'écoute… <span class="heard" id="heard"></span></span></div>';
       else {
         if (C.ear === 'no') h += '<div class="verdict no"><span>Je n\'ai pas compris. <span class="heard">J\'ai entendu : « ' + esc(C.heard) + ' »</span></span></div>';
-        if (C.ear === 'silent') h += '<div class="verdict no">Je n\'ai rien entendu.</div>';
+        if (C.ear === 'silent') h += '<div class="verdict no">Je n\'ai rien entendu. Attends le bip, puis parle.</div>';
+        if (C.ear === 'unclear') h += '<div class="verdict no">Je t\'ai entendu, mais les mots ne sont pas passés. Réessaie.</div>';
         h += '<button class="btn" type="button" data-act="chat-mic">' + ICON_MIC + (C.ear ? 'Réessayer au micro' : 'Répondre au micro') + '</button>';
       }
       h += '<p class="k">Ou touche une réponse</p>';
@@ -1143,7 +1194,7 @@ function micField() {
   if (S.ear !== 'off') {
     if (EAR.denied) h += '<p class="warn">Le micro est refusé pour cette page. Autorise-le dans les réglages du navigateur (icône à gauche de l\'adresse), puis recharge.</p>';
     else if (!EAR.granted) h += '<div class="row"><button class="btn ghost sm" type="button" data-act="mic-allow">' + ICON_MIC + 'Autoriser le micro</button><span class="note">À faire une fois, avant de prendre la route.</span></div>';
-    else h += '<p class="note">Micro prêt. Ton collègue t\'écoute après chaque question et avance dès qu\'il t\'a compris.</p>';
+    else h += '<p class="note">Micro prêt. Après chaque question, un petit bip t\'indique que le micro est ouvert ; ton collègue avance dès qu\'il t\'a compris.</p>';
   }
   return h + '</div>';
 }
